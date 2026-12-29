@@ -187,7 +187,87 @@ struct CheerUIIntegrationTests {
         print("PASS: 旧愿望、首页命中、快捷换图、失败重试、同名隔离及无图标回读")
     }
 
-    /// 按原生真实控件验证愿望图标、草稿、持久化、隐私与木鱼生命周期。
+    /// 只向测试面板发送拖动事件，不移动系统指针或点击用户窗口。
+    static func dragFirstRow(_ editor: HomeLayoutEditor) {
+        let window = editor.window!
+        let handles = views(editor).filter { $0.gestureRecognizers.contains { $0 is NSPanGestureRecognizer } }
+        precondition(handles.count == 6)
+        let first = handles[0].convert(handles[0].bounds, to: nil)
+        let second = handles[1].convert(handles[1].bounds, to: nil)
+        for step in 0...6 {
+            let point = NSPoint(x: first.midX, y: first.midY + (second.midY - first.midY) * CGFloat(min(5, step)) / 5)
+            let type: NSEvent.EventType = step == 0 ? .leftMouseDown : step == 6 ? .leftMouseUp : .leftMouseDragged
+            window.sendEvent(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                windowNumber: window.windowNumber, context: nil, eventNumber: step, clickCount: 1, pressure: 1)!)
+            pump(0.02)
+        }
+    }
+
+    /// 使用真实组件编辑器验证多条倒计时、拖动、隐藏、重载及恢复默认。
+    static func checkLayout(_ controller: IncomeViewController) throws {
+        let defaults = controller.layoutDefaults
+        let now = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 9))!
+        let event = CountdownEvent(title: "过年放假", targetAt: now.addingTimeInterval(37 * 86400 + 28620))
+        let snapshots = try CountdownEngine().evaluate([event], work: nil, at: now)
+        controller.renderCountdowns(snapshots)
+        controller.view.window?.setContentSize(controller.preferredContentSize)
+        try capture(controller, name: "home-countdown")
+        let multiple = [event, CountdownEvent(title: "下班", targetAt: now.addingTimeInterval(3625)),
+                        CountdownEvent(title: "发薪日", targetAt: now.addingTimeInterval(3 * 86400 + 7200))]
+        controller.renderCountdowns(try CountdownEngine().evaluate(multiple, work: nil, at: now))
+        controller.view.window?.setContentSize(controller.preferredContentSize)
+        let appearance = controller.view.appearance
+        controller.view.appearance = NSAppearance(named: .darkAqua)
+        try capture(controller, name: "home-multiple-dark")
+        controller.view.appearance = appearance
+        controller.renderCountdowns(snapshots)
+        controller.view.window?.setContentSize(controller.preferredContentSize)
+        button("编辑首页", in: controller.view).performClick(nil)
+        try capture(controller, name: "home-editor")
+        let editor = views(controller.view).compactMap { $0 as? HomeLayoutEditor }.first!
+        let switches = views(editor).compactMap { $0 as? HomeVisibilitySwitch }
+        dragFirstRow(editor)
+        print("拖动后首行：\(switches.first?.accessibilityLabel() ?? "")")
+        precondition(switches.count == 6 && switches.first?.accessibilityLabel() == "显示倒计时")
+        let arrows = views(editor).compactMap { $0 as? NSButton }.filter { $0.imagePosition == .imageOnly }
+        arrows.first { $0.tag == 2 }!.performClick(nil)
+        precondition(switches.first?.accessibilityLabel() == "显示收入卡片")
+        arrows.first { $0.tag == 1 }!.performClick(nil)
+        for control in switches where [2, 5].contains(control.tag) {
+            control.performClick(nil)
+        }
+        controller.onCheerPageChange?()
+        button("完成", in: editor).performClick(nil)
+        let saved = HomeLayoutSettings.load(from: defaults)
+        precondition(saved.order.first == .countdown && saved.hidden == [.quote, .woodfish])
+        let cards = views(controller.view).compactMap { $0 as? HomeShortcutButton }
+        precondition(cards.count == 1 && cards[0].title == "摸鱼战报" && cards[0].bounds.width == 304)
+        let countdown = button(event.title, in: controller.view)
+        let income = field("currentIncome", in: controller.view)
+        precondition(countdown.convert(countdown.bounds, to: controller.view).midY > income.convert(income.bounds, to: controller.view).midY)
+        try capture(controller, name: "home-custom")
+        let reopened = IncomeViewController(); reopened.layoutDefaults = defaults
+        reopened.renderCheer(CheerPreferences(), report: nil, hidden: false, phase: .working, away: false, merit: 0, error: nil)
+        precondition(views(reopened.view).compactMap { $0 as? HomeShortcutButton }.count == 1)
+        button("编辑首页", in: controller.view).performClick(nil)
+        button("恢复默认", in: controller.view).performClick(nil)
+        button("取消", in: controller.view).performClick(nil)
+        precondition(HomeLayoutSettings.load(from: defaults) == saved)
+        button("编辑首页", in: controller.view).performClick(nil)
+        let controls = views(controller.view).compactMap { $0 as? HomeVisibilitySwitch }
+        for control in controls where control.state == .on { control.performClick(nil) }
+        button("完成", in: controller.view).performClick(nil)
+        precondition(HomeLayoutSettings.load(from: defaults).hidden.count == 6)
+        precondition(controller.preferredContentSize.height < 240, "全部隐藏后面板应收起高度并保留编辑入口")
+        button("编辑首页", in: controller.view).performClick(nil)
+        button("恢复默认", in: controller.view).performClick(nil)
+        button("完成", in: controller.view).performClick(nil)
+        precondition(HomeLayoutSettings.load(from: defaults) == HomeLayoutSettings())
+        controller.renderCountdowns([])
+        print("PASS: 首页编辑与刷新、隐藏排序、单卡宽度、面板重开、取消与恢复默认")
+    }
+
+    /// 按真实控件验证首页布局、愿望操作、隐私与木鱼生命周期。
     static func main() throws {
         setbuf(stdout, nil)
         _ = NSApplication.shared
@@ -201,6 +281,9 @@ struct CheerUIIntegrationTests {
         let snapshot = try engine.evaluate(work, at: now)
         var preferences = try CheerPreferences().settled(at: now, work: work, engine: engine)
         let controller = IncomeViewController()
+        let domain = "niuma-home-" + UUID().uuidString
+        controller.layoutDefaults = UserDefaults(suiteName: domain)!
+        defer { controller.layoutDefaults.removePersistentDomain(forName: domain) }
         let panel = IncomePanel(); panel.contentViewController = controller
         var merit = 0
         controller.onStrike = { merit += 1; return merit }
@@ -251,6 +334,10 @@ struct CheerUIIntegrationTests {
         try capture(controller, name: "wish-form")
         button("保存愿望", in: controller.view).performClick(nil)
         precondition(labels(controller.view).contains("已达成 ✓ · 奖励由你决定"))
+        for title in ["编辑", "删除"] {
+            let action = button(title, in: controller.view)
+            precondition(action.image != nil && !action.isBordered && action.bounds.height >= 28)
+        }
         precondition(!labels(controller.view).contains(where: { $0.contains("各愿望独立展示") }), "去掉红框里的说明文字")
         try capture(controller, name: "cheer-wishes")
         controller.selectCheerPage(0)
@@ -272,6 +359,7 @@ struct CheerUIIntegrationTests {
         preview.wishes[0].iconID = "phone"
         controller.renderCheer(preview, report: nil, hidden: false, phase: .working, away: false, merit: 0, error: nil)
         try capture(controller, name: "cheer-home"); try captureHomeSection(controller)
+        try checkLayout(controller)
         try checkIcons(controller, store: store, original: preferences)
         button("管理愿望 ↗", in: controller.view).performClick(nil)
         precondition(navigation.selectedSegment == 2, "管理愿望文字入口可点击")

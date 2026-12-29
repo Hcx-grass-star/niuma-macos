@@ -4,7 +4,7 @@ import NiumaCore
 /// 使用语义颜色绘制轻量圆角卡片，随系统外观更新而无需背景动画。
 @MainActor
 private final class IncomePanelSurface: NSView {
-    /// 收入卡片使用低饱和强调色，倒计时区域使用中性底色。
+    /// 收入沿用低饱和强调色，倒计时与首页快捷卡片共用浅绿底。
     let accented: Bool
 
     /// 创建普通原生容器，不添加图像缓存或额外刷新任务。
@@ -16,15 +16,102 @@ private final class IncomePanelSurface: NSView {
     /// 卡片仅由代码创建。
     @available(*, unavailable) required init?(coder: NSCoder) { nil }
 
-    /// 根据当前外观即时解析系统颜色，避免固定 CGColor 在深色模式失效。
+    /// 仅收入卡片保留描边，倒计时不再绘制白色系统面板。
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 12, yRadius: 12)
-        (accented ? NSColor.systemGreen.withAlphaComponent(0.065) : NSColor.controlBackgroundColor).setFill()
+        (accented ? NSColor.systemGreen.withAlphaComponent(0.065) : PrototypeColors.soft).setFill()
         path.fill()
+        guard accented else { return }
         NSColor.separatorColor.withAlphaComponent(0.35).setStroke()
         path.lineWidth = 0.5
         path.stroke()
+    }
+}
+
+/// 每条倒计时是一整行可操作的原生按钮，读屏和悬停仍提供完整标题与时间。
+@MainActor
+private final class CountdownRow: NSButton {
+    /// 仅在真正展示倒计时时取图，六个场景共享同一份图集。
+    private static let icons: [NSImage] = {
+        guard let url = CountdownEvent.iconSheetURL,
+              let sheet = NSImage(contentsOf: url)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
+        return (0..<6).compactMap { i in
+            let rect = CGRect(x: i % 2 * 512, y: i / 2 * 512, width: 512, height: 512)
+            return sheet.cropping(to: rect).map { NSImage(cgImage: $0, size: NSSize(width: 44, height: 44)) }
+        }
+    }()
+    /// 目标日期使用本地时区，不把时区差误算为剩余天数。
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "zh_CN")
+        formatter.timeZone = .autoupdatingCurrent; formatter.dateFormat = "yyyy 年 M 月 d 日"
+        return formatter
+    }()
+    /// 左侧次级文案标记目标日期。
+    private var date = ""
+    /// 右侧主值：跨天突出天数，当天突出时分秒。
+    private var remaining = ""
+    /// 跨天时仍保留小时和分钟精度。
+    private var clock = ""
+    /// 同名事件也可能从固定日期切换为下班规则，需要重新匹配图标。
+    private var eventType: CountdownType?
+    /// 按原生坐标从上到下绘制两行内容。
+    override var isFlipped: Bool { true }
+    /// 长标题不撑大固定宽度的面板。
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 52) }
+    /// 点击区域与实际绘制边界一致。
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
+
+    /// 匹配常见场景，不改动用户的事件名称和倒计时规则。
+    private func iconIndex(_ event: CountdownEvent) -> Int {
+        if event.type == .nextWorkEnd { return 4 }
+        let groups = [["春节", "过年", "除夕", "新年"], ["旅行", "旅游", "出发", "放假", "度假"],
+                      ["发薪", "工资", "发钱", "奖金"], ["生日", "纪念日"], ["下班", "休息", "周末"]]
+        return groups.firstIndex { $0.contains(where: event.title.contains) } ?? 5
+    }
+
+    /// 直接使用引擎的秒数和状态，只有显示内容变化才重绘。
+    func update(_ snapshot: CountdownSnapshot) {
+        let target = snapshot.targetAt.map { Self.dateFormatter.string(from: $0) } ?? ""
+        let detail = snapshot.detailText
+        let summary = snapshot.event.title + "：" + detail + "  " + target
+        guard toolTip != summary || eventType != snapshot.event.type else { return }
+        if title != snapshot.event.title || eventType != snapshot.event.type {
+            eventType = snapshot.event.type
+            title = snapshot.event.title
+            if Self.icons.count == 6 { image = Self.icons[iconIndex(snapshot.event)] }
+        }
+        date = target; remaining = detail; clock = ""
+        if snapshot.remainingSeconds >= 86400 {
+            remaining = "还剩 \(snapshot.remainingSeconds / 86400) 天"
+            clock = String(detail.suffix(5))
+        }
+        toolTip = summary; setAccessibilityLabel(summary); needsDisplay = true
+    }
+
+    /// 时间右对齐且数字等宽，标题过长时优先保留右侧读数。
+    override func draw(_ dirtyRect: NSRect) {
+        if isHighlighted || window?.firstResponder === self {
+            PrototypeColors.green.withAlphaComponent(0.12).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+        }
+        image?.draw(in: NSRect(x: 0, y: 4, width: 44, height: 44), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        let left: CGFloat = image == nil ? 6 : 50
+        let right = bounds.width - 7
+        let font = NSFont.monospacedDigitSystemFont(ofSize: date.isEmpty ? 11 : 14, weight: .semibold)
+        let width = min(right * 0.49, ceil((remaining as NSString).size(withAttributes: [.font: font]).width) + 2)
+        let line = NSMutableParagraphStyle(); line.lineBreakMode = .byTruncatingTail
+        let nameWidth = max(0, right - width - left - 8)
+        (title as NSString).draw(in: NSRect(x: left, y: date.isEmpty ? 17 : 8, width: nameWidth, height: 18),
+            withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: PrototypeColors.ink, .paragraphStyle: line])
+        let small = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+        (date as NSString).draw(in: NSRect(x: left, y: 30, width: right - left - 48, height: 15),
+            withAttributes: [.font: small, .foregroundColor: PrototypeColors.muted, .paragraphStyle: line])
+        line.alignment = .right
+        (remaining as NSString).draw(in: NSRect(x: right - width, y: clock.isEmpty ? 17 : 7, width: width, height: 20),
+            withAttributes: [.font: font, .foregroundColor: PrototypeColors.green, .paragraphStyle: line])
+        (clock as NSString).draw(in: NSRect(x: right - 46, y: 30, width: 46, height: 15),
+            withAttributes: [.font: small, .foregroundColor: PrototypeColors.muted, .paragraphStyle: line])
     }
 }
 
@@ -74,8 +161,14 @@ final class IncomeViewController: NSViewController {
     private let content = NSStackView()
     /// 倒计时区域在没有启用事件时整体隐藏。
     private let countdownSection = NSStackView()
-    /// 固定三条摘要行，不在每秒刷新时创建或销毁控件。
-    private var countdownRows: [(row: NSStackView, title: NSTextField, value: NSTextField)] = []
+    /// 复用三行，倒计时刷新不会增加按钮或计时器。
+    private var countdownRows: [CountdownRow] = []
+    /// 布局独立于工资配置，集成测试可注入隔离域。
+    var layoutDefaults = UserDefaults.standard
+    /// 仅首页提供编辑入口，隐藏全部卡片后仍能恢复。
+    private lazy var editHome = button("编辑首页", symbol: "square.grid.2x2", action: #selector(editLayout))
+    /// 编辑中临时替换首页，关闭面板时随控制器释放。
+    private var layoutEditor: HomeLayoutEditor?
     /// 列表分隔线按实际可见行数显示。
     private var countdownSeparators: [NSBox] = []
     /// 打开独立倒计时管理窗口。
@@ -89,6 +182,10 @@ final class IncomeViewController: NSViewController {
     private let navigation = PrototypeTabs()
     /// 打气内容只在面板存活期间创建，隐藏时解除自动木鱼任务。
     private let cheerContent = CheerContentView()
+    /// 多条倒计时或拆开的快捷卡片可能超过可用屏高，仅滚动中间区域。
+    private let viewport = NSScrollView()
+    /// 短内容随组件收起，不用固定面板高度占位。
+    private lazy var viewportHeight = viewport.heightAnchor.constraint(equalToConstant: 1)
     /// 保存打气配置的应用级入口。
     var onSaveCheer: ((CheerPreferences) throws -> Void)?
     /// 页面切换后请求同步当前工资及打气投影。
@@ -96,7 +193,7 @@ final class IncomeViewController: NSViewController {
     /// 功德由应用会话累加，不计入收入。
     var onStrike: (() -> Int)?
 
-    /// 创建顶部工具栏、收入卡片、倒计时列表和底部操作区。
+    /// 顶部导航与底部操作固定，中部由用户选择组件及顺序。
     override func loadView() {
         let background = IncomePanelBackgroundView(frame: NSRect(x: 0, y: 0, width: Self.panelWidth, height: 380))
         view = background
@@ -143,20 +240,9 @@ final class IncomeViewController: NSViewController {
 
         let countdownList = vertical([], spacing: 0)
         for index in 0..<3 {
-            let name = label("", size: 12)
-            name.lineBreakMode = .byTruncatingTail
-            name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            name.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            let value = label("", size: 12, weight: .medium)
-            value.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-            value.alignment = .right
-            value.lineBreakMode = .byTruncatingTail
-            value.setContentCompressionResistancePriority(.required, for: .horizontal)
-            let row = horizontal([name, value], spacing: 10)
-            row.distribution = .fill
-            row.heightAnchor.constraint(equalToConstant: 35).isActive = true
-            value.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: 0.72).isActive = true
-            countdownRows.append((row, name, value))
+            let row = CountdownRow(title: "", target: self, action: #selector(openCountdowns))
+            row.setAccessibilityIdentifier("countdownRow-\(index)")
+            countdownRows.append(row)
             countdownList.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: countdownList.widthAnchor).isActive = true
             if index < 2 {
@@ -166,16 +252,9 @@ final class IncomeViewController: NSViewController {
                 line.widthAnchor.constraint(equalTo: countdownList.widthAnchor).isActive = true
             }
         }
-        let clock = NSImageView(image: NSImage(systemSymbolName: "clock", accessibilityDescription: nil)!)
-        clock.contentTintColor = .secondaryLabelColor
-        clock.widthAnchor.constraint(equalToConstant: 12).isActive = true
-        clock.heightAnchor.constraint(equalToConstant: 12).isActive = true
-        let countdownHeader = horizontal([clock, label("倒计时", size: 10, weight: .medium, secondary: true), NSView()], spacing: 5)
         countdownSection.orientation = .vertical
         countdownSection.alignment = .leading
-        countdownSection.spacing = 7
-        countdownSection.addArrangedSubview(countdownHeader)
-        let countdownCard = card(countdownList, accented: false, inset: 12)
+        let countdownCard = card(countdownList, accented: false, inset: 7)
         countdownSection.addArrangedSubview(countdownCard)
         countdownCard.widthAnchor.constraint(equalTo: countdownSection.widthAnchor).isActive = true
         countdownSection.isHidden = true
@@ -188,7 +267,7 @@ final class IncomeViewController: NSViewController {
         let settings = button("设置", symbol: "slider.horizontal.3", action: #selector(openSettings))
         let quit = button("退出", symbol: "power", action: #selector(NSApplication.terminate(_:)))
         quit.target = NSApp
-        let footer = horizontal([countdownButton, settings, NSView(), quit], spacing: 14)
+        let footer = horizontal([countdownButton, settings, editHome, NSView(), quit], spacing: 12)
         footer.heightAnchor.constraint(equalToConstant: 26).isActive = true
 
         content.orientation = .vertical
@@ -207,11 +286,16 @@ final class IncomeViewController: NSViewController {
             self.resizePanel()
             if let window = self.view.window { window.setContentSize(self.preferredContentSize) }
         }
-        for item in [header, navigation, incomeCard, countdownSection, quote, cheerContent, separator(), footer] {
+        cheerContent.homeLayout = HomeLayoutSettings.load(from: layoutDefaults)
+        cheerContent.homeSections = [.income: incomeCard, .countdown: countdownSection, .quote: quote]
+        viewport.drawsBackground = false; viewport.borderType = .noBorder
+        viewport.hasVerticalScroller = true; viewport.autohidesScrollers = true; viewport.scrollerStyle = .overlay
+        viewport.documentView = cheerContent
+        viewportHeight.isActive = true
+        for item in [header, navigation, viewport, separator(), footer] {
             content.addArrangedSubview(item)
             item.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
         }
-        content.setCustomSpacing(8, after: quote)
         NSLayoutConstraint.activate([
             content.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 18),
             content.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -18),
@@ -221,7 +305,7 @@ final class IncomeViewController: NSViewController {
         resizePanel()
     }
 
-    /// 同步收入、状态与隐私展示，不增加计时器或修改计算口径。
+    /// 在原有显示偏好之上应用首页布局，错误信息不随鼓励文案一起隐藏。
     func render(_ snapshot: IncomeSnapshot, settings: WorkSettings?, error: String? = nil) {
         _ = view
         (view as? IncomePanelBackgroundView)?.apply(settings?.panelAppearance ?? PanelAppearanceSettings())
@@ -238,24 +322,19 @@ final class IncomeViewController: NSViewController {
         status.stringValue = "● " + (error == nil ? statusText(for: snapshot) : "检查设置")
         status.textColor = error != nil ? .systemRed : snapshot.phase == .working ? .systemGreen : .secondaryLabelColor
         quote.stringValue = error ?? encouragement(for: snapshot)
-        quote.isHidden = navigation.selectedSegment != 0 || (error == nil && settings?.encouragement == false)
+        quote.isHidden = error == nil && (settings?.encouragement == false || cheerContent.homeLayout.hidden.contains(.quote))
         privacy.toolTip = hidden ? "显示金额" : "隐藏金额"
         privacy.setAccessibilityLabel(privacy.toolTip)
         privacy.image = NSImage(systemSymbolName: hidden ? "eye.slash" : "eye", accessibilityDescription: privacy.toolTip)
         resizePanel()
     }
 
-    /// 只更新三条复用行的值，长标题截断后可通过悬停读取全文。
+    /// 按引擎顺序展示最近三条，空列表连同背景一起收起。
     func renderCountdowns(_ snapshots: [CountdownSnapshot]) {
         _ = view
-        for (index, fields) in countdownRows.enumerated() {
-            let snapshot = index < snapshots.count ? snapshots[index] : nil
-            fields.row.isHidden = snapshot == nil
-            let name = snapshot?.event.title ?? ""
-            let value = snapshot?.detailText ?? ""
-            if fields.title.stringValue != name { fields.title.stringValue = name }
-            if fields.value.stringValue != value { fields.value.stringValue = value }
-            fields.row.toolTip = snapshot.map { $0.event.title + "：" + $0.detailText }
+        for (index, row) in countdownRows.enumerated() {
+            row.isHidden = index >= snapshots.count
+            if index < snapshots.count { row.update(snapshots[index]) }
             if index < countdownSeparators.count { countdownSeparators[index].isHidden = index + 1 >= min(3, snapshots.count) }
         }
         countdownSection.isHidden = navigation.selectedSegment != 0 || snapshots.isEmpty
@@ -269,12 +348,33 @@ final class IncomeViewController: NSViewController {
         resizePanel()
     }
 
-    /// 通知点击与页面快捷入口走同一切换路径。
+    /// 编辑期间仍接收真实数据，但不让每秒刷新覆盖用户的排序草稿。
+    @objc private func editLayout() {
+        let editor = HomeLayoutEditor(layout: cheerContent.homeLayout) { [weak self] layout in
+            guard let self else { return }
+            if let layout {
+                layout.save(to: layoutDefaults); cheerContent.homeLayout = layout
+            }
+            selectCheerPage(0)
+        }
+        layoutEditor = editor; editHome.isHidden = true; viewport.isHidden = true
+        content.insertArrangedSubview(editor, at: 2)
+        editor.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
+        cheerContent.onResize?()
+    }
+
+    /// 导航切换和编辑结束都收起编辑器，未确认的排序不会保存。
     func selectCheerPage(_ index: Int) {
         _ = view
+        if let editor = layoutEditor {
+            content.removeArrangedSubview(editor); editor.removeFromSuperview(); layoutEditor = nil
+            viewport.isHidden = false
+        }
+        editHome.isHidden = index != 0
         navigation.selectedSegment = index
         cheerContent.selectPage(index)
         onCheerPageChange?()
+        cheerContent.scrollToVisible(NSRect(x: 0, y: cheerContent.isFlipped ? 0 : max(0, cheerContent.bounds.height - 1), width: 1, height: 1))
     }
 
     /// 面板关闭前显式停掉自动敲击，防止隐藏后台继续运行。
@@ -283,9 +383,19 @@ final class IncomeViewController: NSViewController {
     /// 导航选择不新建窗口，保留现有失焦收起语义。
     @objc private func changeCheerPage() { selectCheerPage(navigation.selectedSegment) }
 
-    /// 内容高度变化时才调整面板，避免秒级计时导致窗口反复布局。
+    /// 优先使用内容自然高度，超过屏幕时保留导航与编辑入口，逐秒刷新不重置滚动位置。
     private func resizePanel() {
         view.layoutSubtreeIfNeeded()
+        if layoutEditor == nil {
+            let height = ceil(cheerContent.fittingSize.height)
+            let chrome = ceil(content.fittingSize.height) + 26 - viewportHeight.constant
+            let screen = view.window?.screen ?? NSScreen.main
+            let available = max(1, (screen?.visibleFrame.height ?? 1000) - chrome - 12)
+            let limit = min(height, available)
+            if viewportHeight.constant != limit { viewportHeight.constant = limit }
+            let documentSize = NSSize(width: viewport.contentSize.width, height: height)
+            if cheerContent.frame.size != documentSize { cheerContent.setFrameSize(documentSize) }
+        }
         let size = NSSize(width: Self.panelWidth, height: ceil(content.fittingSize.height) + 26)
         guard preferredContentSize != size else { return }
         preferredContentSize = size

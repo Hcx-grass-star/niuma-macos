@@ -12,6 +12,10 @@ final class CheerContentView: NSStackView {
     var onStrike: (() -> Int)?
     /// 请求面板根据当前内容重新布局。
     var onResize: (() -> Void)?
+    /// 收入控制器提供的复用组件，切页不销毁金额、倒计时和鼓励文案控件。
+    var homeSections: [HomeComponent: NSView] = [:]
+    /// 只在首次打开和确认编辑时更新，不在每秒刷新时读取偏好。
+    var homeLayout = HomeLayoutSettings()
     /// 当前页面：0收入，1战报，2愿望，3木鱼。
     private(set) var page = 0
     /// 当前可显示的累计投影，编辑保存前由委托重新结算。
@@ -68,7 +72,7 @@ final class CheerContentView: NSStackView {
     /// 面板只通过代码构造。
     @available(*, unavailable) required init?(coder: NSCoder) { nil }
 
-    /// 更新数据并保留输入草稿；只在结构或页面变化时重建控件。
+    /// 刷新保留编辑草稿，首页仅在有错误时为消息留出空间。
     func render(_ value: CheerPreferences, report: BreakReport?, hidden: Bool, phase: WorkPhase, away: Bool, merit: Int, error: String?) {
         preferences = value; self.report = report; hiddenAmounts = hidden
         working = phase == .working; self.away = away; self.merit = merit
@@ -90,7 +94,7 @@ final class CheerContentView: NSStackView {
                 status.stringValue = hidden ? "进度已隐藏" : total >= wish.target ? "已达成 ✓ · 奖励由你决定" : "还差 " + IncomeViewController.money(wish.target - total)
             }
             reportAmount?.stringValue = hidden ? "••••" : report.map { "+" + IncomeViewController.money($0.amount) } ?? "—"
-            if let error { message.stringValue = error }
+            if let error { message.stringValue = error; message.isHidden = false }
         }
         meritLabel?.stringValue = String(merit)
         syncWood()
@@ -114,27 +118,49 @@ final class CheerContentView: NSStackView {
         wishFields = []; homeWish = nil; reportAmount = nil; woodButton = nil; meritLabel = nil; woodHint = nil
     }
 
-    /// 当前页的结构性渲染；切页或隐私切换丢弃图标草稿。
+    /// 快捷卡片相邻时并排，分开排序或只留一张时各自铺满一行。
+    private func buildHome() {
+        let visible = homeLayout.order.filter { !homeLayout.hidden.contains($0) }
+        // 关闭鼓励文案后，收入配置错误仍可在首页顶部展示。
+        if homeLayout.hidden.contains(.quote), let quote = homeSections[.quote] { add(quote) }
+        var index = 0
+        while index < visible.count {
+            let item = visible[index]; index += 1
+            if let section = homeSections[item] {
+                add(section)
+                if item == .quote { setCustomSpacing(8, after: section) }
+            } else if item == .wish {
+                let heading = text("我的小盼头", size: 11); heading.textColor = PrototypeColors.ink
+                let manage = HomeManageButton(title: "管理愿望 ↗", target: self, action: #selector(openWishes))
+                let header = NSStackView(views: [heading, NSView(), manage]); header.spacing = 8
+                add(header)
+                let preview = HomeWishButton(title: "我的小盼头", target: self, action: #selector(openWishes))
+                if let wish = preferences.wishes.first { preview.showIcon(wish, target: self, action: #selector(changeHomeIcon)) }
+                preview.setAccessibilityIdentifier("homeWishPreview"); homeWish = preview; add(preview)
+            } else if item == .report || item == .woodfish {
+                var items = [item]
+                if index < visible.count, [.report, .woodfish].contains(visible[index]) {
+                    items.append(visible[index]); index += 1
+                    let charge = text("给自己充个电", size: 11); charge.textColor = PrototypeColors.ink; add(charge)
+                }
+                let shortcuts = row(items.map { component in
+                    HomeShortcutButton(destination: component == .report ? .report : .woodfish, target: self,
+                                       action: component == .report ? #selector(openReports) : #selector(openWood))
+                })
+                shortcuts.spacing = 12; add(shortcuts)
+            }
+        }
+    }
+
+    /// 首页按保存的顺序构造，切页或隐私切换丢弃图标草稿。
     private func build() {
         clearBody()
         iconReturnPage = nil
         message.stringValue = ""
+        message.isHidden = page == 0
         switch page {
         case 0:
-            let heading = text("我的小盼头", size: 11); heading.textColor = PrototypeColors.ink
-            let manage = HomeManageButton(title: "管理愿望 ↗", target: self, action: #selector(openWishes))
-            let header = NSStackView(views: [heading, NSView(), manage]); header.spacing = 8
-            add(header)
-            let preview = HomeWishButton(title: "我的小盼头", target: self, action: #selector(openWishes))
-            if let wish = preferences.wishes.first { preview.showIcon(wish, target: self, action: #selector(changeHomeIcon)) }
-            preview.setAccessibilityIdentifier("homeWishPreview"); homeWish = preview; add(preview)
-            setCustomSpacing(21, after: preview)
-            let charge = text("给自己充个电", size: 11); charge.textColor = PrototypeColors.ink; add(charge)
-            let shortcuts = NSStackView(views: [
-                HomeShortcutButton(destination: .report, target: self, action: #selector(openReports)),
-                HomeShortcutButton(destination: .woodfish, target: self, action: #selector(openWood))
-            ])
-            shortcuts.distribution = .fillEqually; shortcuts.spacing = 12; add(shortcuts)
+            buildHome()
         case 1:
             add(text("人歇歇，钱没歇。", size: 19, bold: true))
             if let report {
@@ -176,7 +202,7 @@ final class CheerContentView: NSStackView {
         onResize?()
     }
 
-    /// 愿望管理页按身份绑定快捷换图标入口，无图标时仍能通过编辑恢复。
+    /// 编辑与删除分别使用铅笔和垃圾桶，按愿望身份操作，删除仍需再次确认。
     private func addWish(_ wish: CheerWish) {
         let name = text(wish.name, size: 13, bold: true)
         if let image = WishIcons.images[WishIcons.resolved(wish.iconID)] {
@@ -192,8 +218,9 @@ final class CheerContentView: NSStackView {
         progress.heightAnchor.constraint(equalToConstant: 5).isActive = true; add(progress)
         let status = text("", size: 11, secondary: true); add(status)
         wishFields.append((wish, amount, progress, status))
-        let edit = action("编辑", selector: #selector(editWish(_:))); edit.identifier = NSUserInterfaceItemIdentifier(wish.id)
-        let delete = action("删除", selector: #selector(deleteWish(_:))); delete.identifier = edit.identifier
+        let edit = HomeActionButton("编辑", symbol: "pencil", target: self, action: #selector(editWish(_:)))
+        let delete = HomeActionButton("删除", symbol: "trash", destructive: true, target: self, action: #selector(deleteWish(_:)))
+        edit.identifier = NSUserInterfaceItemIdentifier(wish.id); delete.identifier = edit.identifier
         add(row([edit, delete]))
     }
 
@@ -237,9 +264,9 @@ final class CheerContentView: NSStackView {
         if let wish = preferences.wishes.first(where: { $0.id == sender.identifier?.rawValue }) { changeIcon(wish) }
     }
 
-    /// 快捷换图标遵循已有隐私限制，不装载金额输入框。
+    /// 隐私模式下展开提示，不装载金额输入框。
     private func changeIcon(_ wish: CheerWish) {
-        guard !hiddenAmounts else { message.stringValue = "请先显示金额，再编辑愿望。"; onResize?(); return }
+        guard !hiddenAmounts else { message.stringValue = "请先显示金额，再编辑愿望。"; message.isHidden = false; onResize?(); return }
         let origin = page
         if origin == 0 { onNavigate?(2) }
         iconReturnPage = origin; editing = true; editingID = wish.id; draftIcon = WishIcons.resolved(wish.iconID)

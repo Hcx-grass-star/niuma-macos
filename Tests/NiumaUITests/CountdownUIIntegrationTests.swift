@@ -8,7 +8,36 @@ struct CountdownUIIntegrationTests {
     @MainActor static func value<T>(_ object: Any, _ name: String) -> T? {
         Mirror(reflecting: object).children.first { $0.label == name }?.value as? T
     }
-    /// 运行真实 AppKit 生命周期，使用独立配置和 UserDefaults，不读取工资数据。
+    /// 用真实倒计时快照验证卡片入口、复用、长标题、到达与收起行为。
+    @MainActor static func checkCards(defaults: UserDefaults) throws {
+        let controller = IncomeViewController()
+        controller.layoutDefaults = defaults
+        var opened = false
+        controller.onCountdowns = { opened = true }
+        let now = Date()
+        let events = [CountdownEvent(title: "过年放假", targetAt: now.addingTimeInterval(37 * 86400 + 28620)),
+                      CountdownEvent(title: String(repeating: "长", count: 32), targetAt: now.addingTimeInterval(3661)),
+                      CountdownEvent(title: "下班", type: .nextWorkEnd), CountdownEvent(title: "生日", targetAt: now)]
+        let snapshots = try CountdownEngine().evaluate(events, work: nil, at: now)
+        controller.renderCheer(CheerPreferences(), report: nil, hidden: false, phase: .working, away: false, merit: 0, error: nil)
+        controller.renderCountdowns([snapshots[1]])
+        guard let card = findButton(controller.view, title: "过年放假") else { preconditionFailure("倒计时卡片应可点击") }
+        precondition(card.toolTip?.contains("37天 07:57") == true && card.image != nil)
+        card.performClick(nil); precondition(opened)
+        let height = controller.preferredContentSize.height
+        controller.renderCountdowns(snapshots)
+        precondition(findButton(controller.view, title: events[1].title) === card && card.toolTip?.contains("01:01:01") == true)
+        precondition(findButton(controller.view, title: "生日")?.toolTip?.contains("已到达") == true)
+        precondition(findButton(controller.view, title: "下班") == nil && controller.preferredContentSize.height > height)
+        controller.renderCountdowns([snapshots[3]])
+        precondition(card.toolTip?.contains("请先设置作息") == true)
+        controller.renderCountdowns([])
+        precondition(controller.preferredContentSize.height < height, "无倒计时应收起卡片高度")
+        precondition(card.isHiddenOrHasHiddenAncestor || !card.isDescendant(of: controller.view), "空列表不能点击旧事件")
+        print("PASS: 倒计时卡片、入口、三条上限、长标题、到期及无排班")
+    }
+
+    /// 运行真实 AppKit 生命周期，隔离菜单偏好并验证首页卡片。
     @MainActor static func main() throws {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -18,6 +47,7 @@ struct CountdownUIIntegrationTests {
         let defaults = UserDefaults(suiteName: domain)!
         defaults.set(false, forKey: "updates.enabled")
         defer { defaults.removePersistentDomain(forName: domain) }
+        try checkCards(defaults: defaults)
         var work = WorkSettings(); work.salary = 1000; work.hideAmounts = true
         try SettingsStore(directory: directory).save(work)
         var preferences = CountdownPreferences()
