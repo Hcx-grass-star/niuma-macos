@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>牛马上班</title><link>https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.4.4</link><item><title>0.4.4</title><description sparkle:format="plain-text"><![CDATA[macOS 原生版（构建 15）
-- 「我的小盼头」新增 24 枚原创图标。点击首页或愿望列表左侧的图标即可更换，选中后立即保存。
-- 新建或编辑愿望时也能选择图标，点击「保存愿望」后生效。选择「无图标」可收起占位，之后可在编辑页恢复。
-- 旧愿望默认显示小牛，已有金额和进度保持不变。调整了愿望卡片的留白、对齐和进度条。
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>牛马上班</title><link>https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.5.0</link><item><title>0.5.0</title><description sparkle:format="plain-text"><![CDATA[macOS 原生版（构建 16）
+- 点击收入页底部「编辑首页」，拖动手柄或使用上下箭头调整收入、倒计时、每日鼓励、愿望、战报和木鱼的顺序。可单独隐藏组件，点击「完成」保存，也可恢复默认布局。隐藏组件不会删除数据。
+- 倒计时改为浅绿圆角卡片，新增 6 枚场景图标，突出剩余时间并显示目标日期。点击卡片即可管理倒计时。
+- 愿望页的编辑、删除按钮有了更大的点击区域和独立配色，删除仍需再次确认。
 
-Windows 同步版本号，功能保持不变，本次愿望图标仅适用于 macOS 原生版。
+Windows 同步版本号，功能不变。本次界面更新仅适用于 macOS 原生版。
 
-下载：Mac 请选择 universal.zip（Apple Silicon 与 Intel 通用，临时签名，未经 Apple 公证）；Windows x64 可选择 setup.exe 或 MSI。已使用 Windows 托管机验证 NSIS 0.2.1 升级至 0.4.4。
-源码归档：release/0.4.4。]]></description><pubDate>Tue, 29 Dec 2026 02:29:25 GMT</pubDate><sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-macOS-universal.zip" sparkle:version="15" sparkle:shortVersionString="0.4.4" length="5220581" type="application/octet-stream" sparkle:edSignature="yP4CIx1ja97jDI7Y+37B3f52r8SJVmp1U4s0hN2MtxAefEHvE4A0AZu2SGtb44ivL+9VBPbY030D/5MaQBnuBQ=="/></item></channel></rss>
+下载：Mac 请选择 universal.zip（Apple Silicon 和 Intel 通用，临时签名，未经 Apple 公证）。Windows x64 可选择 setup.exe 或 MSI。已在 Windows 托管机验证 NSIS 从 0.2.1 升级至 0.5.0。
+源码归档：release/0.5.0。]]></description><pubDate>Tue, 29 Dec 2026 03:59:54 GMT</pubDate><sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.0/niuma-0.5.0-macOS-universal.zip" sparkle:version="16" sparkle:shortVersionString="0.5.0" length="7219604" type="application/octet-stream" sparkle:edSignature="7amsDCXo52V1lvLtKcvu/CMeGlSd6OEGuExZVGFK/u4VmF8wUT8lCBkuOcjFtvgXkPkcfAW6y7OmCQYYf7+DDw=="/></item></channel></rss>

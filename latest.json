@@ -1,7 +1,7 @@
 {
-  "version": "0.4.4",
-  "notes": "macOS 原生版（构建 15）\n- 「我的小盼头」新增 24 枚原创图标。点击首页或愿望列表左侧的图标即可更换，选中后立即保存。\n- 新建或编辑愿望时也能选择图标，点击「保存愿望」后生效。选择「无图标」可收起占位，之后可在编辑页恢复。\n- 旧愿望默认显示小牛，已有金额和进度保持不变。调整了愿望卡片的留白、对齐和进度条。\n\nWindows 同步版本号，功能保持不变，本次愿望图标仅适用于 macOS 原生版。\n\n下载：Mac 请选择 universal.zip（Apple Silicon 与 Intel 通用，临时签名，未经 Apple 公证）；Windows x64 可选择 setup.exe 或 MSI。已使用 Windows 托管机验证 NSIS 0.2.1 升级至 0.4.4。\n源码归档：release/0.4.4。",
-  "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.4.4",
-  "macos": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-macOS-universal.zip",
-  "windows": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-windows-x64-setup.exe"
+  "version": "0.5.0",
+  "notes": "macOS 原生版（构建 16）\n- 点击收入页底部「编辑首页」，拖动手柄或使用上下箭头调整收入、倒计时、每日鼓励、愿望、战报和木鱼的顺序。可单独隐藏组件，点击「完成」保存，也可恢复默认布局。隐藏组件不会删除数据。\n- 倒计时改为浅绿圆角卡片，新增 6 枚场景图标，突出剩余时间并显示目标日期。点击卡片即可管理倒计时。\n- 愿望页的编辑、删除按钮有了更大的点击区域和独立配色，删除仍需再次确认。\n\nWindows 同步版本号，功能不变。本次界面更新仅适用于 macOS 原生版。\n\n下载：Mac 请选择 universal.zip（Apple Silicon 和 Intel 通用，临时签名，未经 Apple 公证）。Windows x64 可选择 setup.exe 或 MSI。已在 Windows 托管机验证 NSIS 从 0.2.1 升级至 0.5.0。\n源码归档：release/0.5.0。",
+  "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.5.0",
+  "macos": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.0/niuma-0.5.0-macOS-universal.zip",
+  "windows": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.0/niuma-0.5.0-windows-x64-setup.exe"
 }
