@@ -1,6 +1,70 @@
 import AppKit
 import NiumaCore
 
+/// 图集顺序仅用于取图，配置保存稳定标识，不依赖网格位置或中文文案。
+@MainActor
+enum WishIcons {
+    /// 按行排列出行、生活、数码、娱乐、旅行和心愿六组图标。
+    static let choices: [(id: String, label: String)] = [
+        ("car", "跑车"), ("motorcycle", "摩托车"), ("bike", "自行车"), ("plane", "飞机"),
+        ("house", "房子"), ("sofa", "沙发"), ("coffee", "咖啡"), ("cake", "蛋糕"),
+        ("phone", "手机"), ("laptop", "电脑"), ("headphones", "耳机"), ("camera", "相机"),
+        ("gamepad", "游戏手柄"), ("console", "掌机"), ("guitar", "吉他"), ("tickets", "电影票"),
+        ("suitcase", "行李箱"), ("island", "海岛"), ("tent", "帐篷"), ("mountain", "雪山"),
+        ("piggy", "存钱罐"), ("gift", "礼物"), ("ring", "钻戒"), ("cow", "小牛")
+    ]
+    /// 原图留白不对称，按实际中心距截取 240 像素方块，避免相邻图案串边。
+    static let images: [String: NSImage] = {
+        guard let url = CheerWish.iconSheetURL, let sheet = NSImage(contentsOf: url)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [:] }
+        var result: [String: NSImage] = [:]
+        for (index, choice) in choices.enumerated() {
+            let rect = CGRect(x: 25 + index % 4 * 245, y: 38 + index / 4 * 248, width: 240, height: 240)
+            if let tile = sheet.cropping(to: rect) { result[choice.id] = NSImage(cgImage: tile, size: NSSize(width: 48, height: 48)) }
+        }
+        return result
+    }()
+
+    /// 未知值和没有图标字段的旧愿望回退到小牛，只有明确关闭才收起占位。
+    static func resolved(_ id: String?) -> String {
+        guard let id, id == "none" || choices.contains(where: { $0.id == id }) else { return "cow" }
+        return id
+    }
+}
+
+/// 首页、编辑器和网格共用可键盘操作的图标按钮，选中态不只依靠颜色。
+@MainActor
+final class WishIconButton: NSButton {
+    /// 固定高度使图标的原始像素尺寸不影响面板布局。
+    override var intrinsicContentSize: NSSize { NSSize(width: 56, height: 56) }
+    /// 让按钮的点击边界和绘制边界一致。
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
+    /// 徽记相对右上角定位。
+    override var isFlipped: Bool { true }
+
+    /// 选项显示图稿及勾选标记，入口沿用浅绿底；无图标入口保留加号。
+    override func draw(_ dirtyRect: NSRect) {
+        let selected = state == .on
+        let tile = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 13, yRadius: 13)
+        let base = PrototypeColors.paper.blended(withFraction: 0.12, of: .systemOrange) ?? PrototypeColors.paper
+        let mint = PrototypeColors.soft.blended(withFraction: 0.10, of: PrototypeColors.green) ?? PrototypeColors.soft
+        (selected || isHighlighted ? mint : (identifier == nil ? PrototypeColors.soft : base)).setFill(); tile.fill()
+        let side = min(bounds.width, bounds.height) - 8
+        let box = NSRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+        if let image {
+            image.draw(in: box, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        } else {
+            homeText("＋", in: NSRect(x: 0, y: bounds.midY - 10, width: bounds.width, height: 20), size: 16, color: PrototypeColors.green, alignment: .center)
+        }
+        if selected {
+            PrototypeColors.green.setStroke(); tile.lineWidth = 1.5; tile.stroke()
+            let badge = NSRect(x: bounds.maxX - 16, y: 0, width: 16, height: 16)
+            PrototypeColors.green.setFill(); NSBezierPath(ovalIn: badge).fill()
+            homeText("✓", in: badge.offsetBy(dx: 0, dy: 1), size: 11, color: PrototypeColors.paper, bold: true, alignment: .center)
+        }
+        homeFocus(self)
+    }
+}
+
 /// 首页愿望摘要按原型横向排布，整行仍是可通过键盘和辅助功能操作的原生按钮。
 @MainActor
 final class HomeWishButton: NSButton {
@@ -10,36 +74,43 @@ final class HomeWishButton: NSButton {
     private var detail = "添加第一个愿望"
     /// 只绘制0至1的进度，隐私模式下归零。
     private var progress: Double = 0
-    /// 空状态显示星标，已有愿望沿用原型的耳机图标。
-    private var hasWish = false
-    /// 为图标、名称、金额及进度保留原型需要的自然高度。
-    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 60) }
-    /// 使用从上到下的坐标排布图标和文字，避免系统按钮单行排版影响布局。
+    /// 图标是独立点击区域，摘要其余位置仍进入愿望管理。
+    private let icon = WishIconButton(frame: NSRect(x: 8, y: 12, width: 56, height: 56))
+    /// 上下留白包住三行摘要，避免移除图标后内容显得贴边拥挤。
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 80) }
+    /// 自绘内容以完整边界对齐，不使用系统按钮为边框装饰预留的偏移。
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
+    /// 使用从上到下的坐标排布文字和进度，避免系统按钮单行排版影响布局。
     override var isFlipped: Bool { true }
+
+    /// 仅在摘要重建时安装图标入口，无图标时让文字占满原来的区域。
+    func showIcon(_ wish: CheerWish, target: AnyObject, action: Selector) {
+        guard let image = WishIcons.images[WishIcons.resolved(wish.iconID)] else { return }
+        icon.image = image; icon.title = "更换图标"; icon.toolTip = icon.title
+        icon.target = target; icon.action = action; addSubview(icon)
+    }
 
     /// 更新摘要及辅助功能值，金额隐藏时不在提示或可访问文本里保留原值。
     func update(name: String?, detail: String, progress: Double) {
-        wishName = name ?? "给努力一个小目标"; hasWish = name != nil
+        wishName = name ?? "给努力一个小目标"
         self.detail = detail; self.progress = min(1, max(0, progress))
         setAccessibilityLabel(wishName); setAccessibilityValue(detail)
         toolTip = wishName + " · " + detail; needsDisplay = true
     }
 
-    /// 图标在左、文字与进度在右，末端箭头提示整行可以进入管理页。
+    /// 右侧三行统一避让可选图标，名称与金额为末端箭头留出空间。
     override func draw(_ dirtyRect: NSRect) {
-        PrototypeColors.soft.setFill()
-        NSBezierPath(roundedRect: NSRect(x: 6, y: 4, width: 44, height: 52), xRadius: 10, yRadius: 10).fill()
-        homeText(hasWish ? "🎧" : "✦", in: NSRect(x: 12, y: 15, width: 32, height: 34), size: 24, color: PrototypeColors.ink, alignment: .center)
-        let width = max(0, bounds.width - 82)
-        homeText(wishName, in: NSRect(x: 62, y: 5, width: width, height: 18), size: 12, color: PrototypeColors.ink, bold: true)
-        homeText(detail, in: NSRect(x: 62, y: 27, width: width, height: 15), size: 10, color: PrototypeColors.muted)
-        let track = NSRect(x: 62, y: 49, width: width, height: 5)
+        let start = icon.superview == nil ? 12 : icon.frame.maxX + 10
+        let width = max(0, bounds.width - start - 32)
+        homeText(wishName, in: NSRect(x: start, y: 12, width: width, height: 18), size: 12, color: PrototypeColors.ink, bold: true)
+        homeText(detail, in: NSRect(x: start, y: 36, width: width, height: 15), size: 10, color: PrototypeColors.muted)
+        let track = NSRect(x: start, y: 62, width: max(0, bounds.width - start - 12), height: 5)
         PrototypeColors.line.setFill(); NSBezierPath(roundedRect: track, xRadius: 2.5, yRadius: 2.5).fill()
         if progress > 0 {
             PrototypeColors.green.setFill()
             NSBezierPath(roundedRect: NSRect(x: track.minX, y: track.minY, width: track.width * progress, height: 5), xRadius: 2.5, yRadius: 2.5).fill()
         }
-        homeText("›", in: NSRect(x: bounds.width - 10, y: 22, width: 10, height: 20), size: 16, color: PrototypeColors.ink, alignment: .center)
+        homeText("›", in: NSRect(x: bounds.width - 24, y: 31, width: 12, height: 20), size: 16, color: PrototypeColors.ink, alignment: .center)
         homeFocus(self)
     }
 }

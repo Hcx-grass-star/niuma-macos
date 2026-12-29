@@ -6,15 +6,19 @@ public struct CheerWish: Codable, Equatable, Sendable {
     public var id: String = UUID().uuidString
     /// 用户输入的纯文本名称。
     public var name: String
+    /// 旧配置未存图标时使用小牛；显式选择无图标则保存 none。
+    public var iconID: String?
+    /// 愿望图集随核心资源包分发，缺失时不影响愿望数据读取。
+    public static var iconSheetURL: URL? { Bundle.module.url(forResource: "WishIcons", withExtension: "png") }
     /// 预估目标金额，最多两位小数。
     public var target: Decimal
     /// 用户手动补入的已有金额。
     public var seed: Decimal
     /// 创建时的全局累计起点，跨年不清零。
     public var baseline: Decimal
-    /// 创建愿望时显式记录当前累计起点。
-    public init(name: String, target: Decimal, seed: Decimal, baseline: Decimal) {
-        self.name = name; self.target = target; self.seed = seed; self.baseline = baseline
+    /// 新建时记录累计起点和图标，不要求旧调用方提供图标。
+    public init(name: String, target: Decimal, seed: Decimal, baseline: Decimal, iconID: String? = nil) {
+        self.name = name; self.target = target; self.seed = seed; self.baseline = baseline; self.iconID = iconID
     }
 }
 

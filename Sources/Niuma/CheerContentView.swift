@@ -36,6 +36,10 @@ final class CheerContentView: NSStackView {
     private var editing = false
     /// 被编辑的身份，nil表示新增。
     private var editingID: String?
+    /// 表单内的选择只在保存愿望时提交。
+    private var draftIcon = "cow"
+    /// 从已保存愿望直接换图标时，选完或关闭返回来源页；表单模式为 nil。
+    private var iconReturnPage: Int?
     /// 名称输入框，隐藏金额时不创建编辑界面。
     private let nameInput = NSTextField()
     /// 目标金额使用原始文本严格解析。
@@ -110,9 +114,10 @@ final class CheerContentView: NSStackView {
         wishFields = []; homeWish = nil; reportAmount = nil; woodButton = nil; meritLabel = nil; woodHint = nil
     }
 
-    /// 当前页的结构性渲染；每秒只更新已有控件。
+    /// 当前页的结构性渲染；切页或隐私切换丢弃图标草稿。
     private func build() {
         clearBody()
+        iconReturnPage = nil
         message.stringValue = ""
         switch page {
         case 0:
@@ -121,6 +126,7 @@ final class CheerContentView: NSStackView {
             let header = NSStackView(views: [heading, NSView(), manage]); header.spacing = 8
             add(header)
             let preview = HomeWishButton(title: "我的小盼头", target: self, action: #selector(openWishes))
+            if let wish = preferences.wishes.first { preview.showIcon(wish, target: self, action: #selector(changeHomeIcon)) }
             preview.setAccessibilityIdentifier("homeWishPreview"); homeWish = preview; add(preview)
             setCustomSpacing(21, after: preview)
             let charge = text("给自己充个电", size: 11); charge.textColor = PrototypeColors.ink; add(charge)
@@ -170,9 +176,16 @@ final class CheerContentView: NSStackView {
         onResize?()
     }
 
-    /// 愿望管理页展示独立愿望的金额、进度和编辑删除动作。
+    /// 愿望管理页按身份绑定快捷换图标入口，无图标时仍能通过编辑恢复。
     private func addWish(_ wish: CheerWish) {
-        add(text("✦ " + wish.name, size: 13, bold: true))
+        let name = text(wish.name, size: 13, bold: true)
+        if let image = WishIcons.images[WishIcons.resolved(wish.iconID)] {
+            let icon = WishIconButton(title: "更换图标", target: self, action: #selector(changeListIcon(_:)))
+            icon.image = image; icon.identifier = NSUserInterfaceItemIdentifier(wish.id); icon.toolTip = icon.title
+            icon.widthAnchor.constraint(equalToConstant: 34).isActive = true
+            icon.heightAnchor.constraint(equalToConstant: 34).isActive = true
+            let header = NSStackView(views: [icon, name]); header.spacing = 8; add(header)
+        } else { add(name) }
         let amount = text("", size: 12)
         amount.setAccessibilityIdentifier("wishAmount-" + wish.id); add(amount)
         let progress = CheerProgressView()
@@ -184,25 +197,95 @@ final class CheerContentView: NSStackView {
         add(row([edit, delete]))
     }
 
-    /// 展示行内编辑器，避免另开窗口导致菜单栏面板失焦关闭。
+    /// 仅首次进入表单时装入已保存值，选择图标返回时复用输入框。
     private func edit(_ wish: CheerWish?) {
         guard !hiddenAmounts else { message.stringValue = "请先显示金额，再添加或编辑愿望。"; return }
         guard wish != nil || preferences.wishes.count < 3 else { message.stringValue = "最多添加 3 个愿望。"; return }
-        editing = true; editingID = wish?.id; clearBody()
-        add(text(wish == nil ? "添加一个小盼头" : "编辑这个小盼头", size: 17, bold: true))
+        editing = true; editingID = wish?.id; draftIcon = WishIcons.resolved(wish?.iconID)
         nameInput.stringValue = wish?.name ?? ""
         targetInput.stringValue = wish.map { NSDecimalNumber(decimal: $0.target).stringValue } ?? ""
         seedInput.stringValue = wish.map { NSDecimalNumber(decimal: $0.seed).stringValue } ?? "0"
+        showForm(); window?.makeFirstResponder(nameInput)
+    }
+
+    /// 图标和标题共用一行，保留原有金额录入及保存空间。
+    private func showForm() {
+        clearBody()
+        let icon = WishIconButton(title: "选择图标", target: self, action: #selector(showIcons))
+        icon.image = WishIcons.images[draftIcon]; icon.toolTip = icon.title
+        icon.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        let heading = text(editingID == nil ? "添加一个小盼头" : "编辑这个小盼头", size: 17, bold: true)
+        let caption = NSStackView(views: [heading, note("点击左侧选择图标")]); caption.orientation = .vertical; caption.alignment = .leading; caption.spacing = 3
+        let header = NSStackView(views: [icon, caption, NSView()]); header.spacing = 10; add(header)
         for (title, input) in [("愿望名称（1–20字）", nameInput), ("目标金额（元）", targetInput), ("已有金额（元）", seedInput)] {
             add(text(title, size: 11, secondary: true)); add(input)
         }
         nameInput.setAccessibilityIdentifier("wishNameInput"); targetInput.setAccessibilityIdentifier("wishTargetInput"); seedInput.setAccessibilityIdentifier("wishSeedInput")
         add(note("新建从保存时开始累计；编辑保留原来的累计起点。"))
         add(row([action("保存愿望", selector: #selector(saveWish)), action("取消", selector: #selector(cancelEdit))]))
-        message.stringValue = ""; add(message); onResize?(); window?.makeFirstResponder(nameInput)
+        message.stringValue = ""; add(message); onResize?()
     }
 
-    /// 表单严格解析后交由存储层校验，失败保留输入并显示原因。
+    /// 首页暂借愿望页空间展示完整网格，避免在收入卡片下方超出屏幕。
+    @objc private func changeHomeIcon() {
+        if let wish = preferences.wishes.first { changeIcon(wish) }
+    }
+
+    /// 按愿望身份定位快捷入口，同名愿望之间不能串改。
+    @objc private func changeListIcon(_ sender: NSButton) {
+        if let wish = preferences.wishes.first(where: { $0.id == sender.identifier?.rawValue }) { changeIcon(wish) }
+    }
+
+    /// 快捷换图标遵循已有隐私限制，不装载金额输入框。
+    private func changeIcon(_ wish: CheerWish) {
+        guard !hiddenAmounts else { message.stringValue = "请先显示金额，再编辑愿望。"; onResize?(); return }
+        let origin = page
+        if origin == 0 { onNavigate?(2) }
+        iconReturnPage = origin; editing = true; editingID = wish.id; draftIcon = WishIcons.resolved(wish.iconID)
+        showIcons()
+    }
+
+    /// 在同一个面板切换视图，避免新窗口夺取焦点导致面板关闭。
+    @objc private func showIcons() {
+        window?.makeFirstResponder(nil); clearBody()
+        let close = HomeManageButton(title: "关闭", target: self, action: #selector(closeIcons))
+        add(NSStackView(views: [text("选择图标", size: 17, bold: true), NSView(), close]))
+        let grid = NSStackView(); grid.orientation = .vertical; grid.spacing = 7; add(grid)
+        for start in stride(from: 0, to: WishIcons.choices.count, by: 4) {
+            let buttons = WishIcons.choices[start...].prefix(4).map { choice in
+                let button = WishIconButton(title: choice.label, target: self, action: #selector(chooseIcon(_:)))
+                button.identifier = NSUserInterfaceItemIdentifier(choice.id); button.image = WishIcons.images[choice.id]
+                button.setAccessibilityIdentifier("wishIcon-" + choice.id); button.toolTip = choice.label
+                button.state = draftIcon == choice.id ? .on : .off
+                button.setAccessibilityValue(button.state == .on ? "已选中" : "未选中")
+                return button
+            }
+            let line = row(buttons); grid.addArrangedSubview(line); line.widthAnchor.constraint(equalTo: grid.widthAnchor).isActive = true
+        }
+        let none = action("无图标", selector: #selector(chooseIcon(_:)))
+        none.identifier = NSUserInterfaceItemIdentifier("none")
+        if draftIcon == "none" { none.state = .on; none.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: "已选中") }
+        add(none); message.stringValue = ""; add(message); onResize?()
+    }
+
+    /// 关闭不提交；编辑中的草稿回到表单，快捷入口回到原页面。
+    @objc private func closeIcons() {
+        if let origin = iconReturnPage { onNavigate?(origin) } else { showForm() }
+    }
+
+    /// 快捷选择只修改最新配置中的目标图标；表单选择先暂存，取消不会写盘。
+    @objc private func chooseIcon(_ sender: NSButton) {
+        guard !hiddenAmounts, let id = sender.identifier?.rawValue else { return }
+        if iconReturnPage == nil { draftIcon = id; showForm(); return }
+        var next = preferences
+        guard let index = next.wishes.firstIndex(where: { $0.id == editingID }) else { closeIcons(); return }
+        next.wishes[index].iconID = id
+        do { try onSave?(next); closeIcons() }
+        catch { message.stringValue = error.localizedDescription; onResize?() }
+    }
+
+    /// 图标与表单一同校验和保存，失败保留草稿与原累计起点。
     @objc private func saveWish() {
         let name = nameInput.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let pattern = #"^[0-9]+(?:\.[0-9]{1,2})?$"#
@@ -215,7 +298,8 @@ final class CheerContentView: NSStackView {
         var next = preferences
         if let index = next.wishes.firstIndex(where: { $0.id == editingID }) {
             next.wishes[index].name = name; next.wishes[index].target = target; next.wishes[index].seed = seed
-        } else { next.wishes.append(CheerWish(name: name, target: target, seed: seed, baseline: next.earned)) }
+            next.wishes[index].iconID = draftIcon
+        } else { next.wishes.append(CheerWish(name: name, target: target, seed: seed, baseline: next.earned, iconID: draftIcon)) }
         do { try next.validate(); try onSave?(next); editing = false; structure = ""; onNavigate?(2) }
         catch { message.stringValue = error.localizedDescription }
     }

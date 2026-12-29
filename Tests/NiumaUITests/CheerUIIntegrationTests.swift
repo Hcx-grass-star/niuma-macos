@@ -48,14 +48,14 @@ struct CheerUIIntegrationTests {
         try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name + ".png"))
         print("原生面板尺寸 \(name)：\(controller.preferredContentSize)")
     }
-    /// 单独保存用户要求还原的首页区域，便于直接对照原型的愿望行和双列卡片。
-    static func captureHomeSection(_ controller: IncomeViewController) throws {
+    /// 分开保存不同愿望的首页区域，便于对照图标、金额和双列卡片。
+    static func captureHomeSection(_ controller: IncomeViewController, name: String = "home-prototype-alignment") throws {
         guard let path = ProcessInfo.processInfo.environment["NIUMA_UI_ARTIFACTS"] else { return }
         let section = views(controller.view).first { $0 is CheerContentView }!
         let frame = section.convert(section.bounds, to: controller.view).insetBy(dx: -18, dy: 0)
         let bitmap = controller.view.bitmapImageRepForCachingDisplay(in: frame)!
         controller.view.cacheDisplay(in: frame, to: bitmap)
-        try bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path).appendingPathComponent("home-prototype-alignment.png"))
+        try bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path).appendingPathComponent(name + ".png"))
     }
     /// 保存正在显示的图层姿态，避免静态视图截图遗漏木槌和鱼身的实际运动。
     static func captureStrike(_ button: NSButton, name: String) throws {
@@ -144,7 +144,50 @@ struct CheerUIIntegrationTests {
         editor.onClose = nil; editor.close()
         print("PASS: 真实应用事件去重、战报、调薪生效区间及写入失败工资回滚")
     }
-    /// 按原生真实控件执行新增、校验、编辑、删除、隐私与木鱼生命周期。
+    /// 以旧格式和同名愿望验证独立换图标、快捷入口、关闭和失败重试。
+    static func checkIcons(_ controller: IncomeViewController, store: CheerStore, original: CheerPreferences) throws {
+        let old = try JSONDecoder().decode(CheerWish.self, from: Data(#"{"id":"legacy","name":"小米 SU7","target":300000,"seed":3468.76,"baseline":0}"#.utf8))
+        precondition(old.iconID == nil && WishIcons.resolved(old.iconID) == "cow" && WishIcons.resolved("future") == "cow")
+        var sample = original
+        sample.wishes = [old, CheerWish(name: old.name, target: 500, seed: 0, baseline: 0, iconID: "gift")]
+        let save = controller.onSaveCheer!
+        try save(sample)
+        controller.selectCheerPage(0)
+        controller.view.layoutSubtreeIfNeeded()
+        let icon = button("更换图标", in: controller.view)
+        let center = icon.convert(NSPoint(x: icon.bounds.midX, y: icon.bounds.midY), to: controller.view.superview)
+        precondition(controller.view.hitTest(center) === icon, "点击首页图标不能被整行按钮拦截")
+        icon.performClick(nil)
+        precondition(button("小牛", in: controller.view).state == .on)
+        controller.onSaveCheer = { _ in throw CheerError.invalid("暂时无法写入") }
+        button("跑车", in: controller.view).performClick(nil)
+        precondition(labels(controller.view).contains("暂时无法写入"), "失败时不退出选择面板")
+        controller.onSaveCheer = save
+        button("跑车", in: controller.view).performClick(nil)
+        let updated = try store.load(); sample.wishes[0].iconID = "car"
+        precondition(updated == sample, "仅修改目标图标，不改变其他愿望、金额和累计起点")
+        try captureHomeSection(controller, name: "wish-car")
+        button("更换图标", in: controller.view).performClick(nil)
+        precondition(button("跑车", in: controller.view).state == .on)
+        try capture(controller, name: "wish-picker")
+        button("关闭", in: controller.view).performClick(nil)
+        precondition(button("更换图标", in: controller.view).image === WishIcons.images["car"])
+        controller.selectCheerPage(2)
+        button("更换图标", in: controller.view).performClick(nil)
+        button("关闭", in: controller.view).performClick(nil)
+        controller.onCheerPageChange?()
+        precondition(labels(controller.view).contains("¥3,468.76 / ¥300,000.00"), "同页关闭选择器后恢复金额刷新")
+        button("更换图标", in: controller.view).performClick(nil)
+        button("无图标", in: controller.view).performClick(nil)
+        let cleared = try store.load(); sample.wishes[0].iconID = "none"; precondition(cleared == sample)
+        precondition(labels(controller.view).contains(old.name), "同页保存图标后回到愿望列表")
+        controller.selectCheerPage(0)
+        precondition(!views(controller.view).contains { $0 is WishIconButton }, "无图标应移除入口")
+        try save(original); controller.selectCheerPage(0)
+        print("PASS: 旧愿望、首页命中、快捷换图、失败重试、同名隔离及无图标回读")
+    }
+
+    /// 按原生真实控件验证愿望图标、草稿、持久化、隐私与木鱼生命周期。
     static func main() throws {
         setbuf(stdout, nil)
         _ = NSApplication.shared
@@ -152,6 +195,7 @@ struct CheerUIIntegrationTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = CheerStore(directory: directory)
         var work = WorkSettings(); work.payMode = .daily; work.salary = 500
+        work.panelAppearance.tintHex = "FFDD00"
         let engine = IncomeEngine()
         let now = Calendar.autoupdatingCurrent.date(from: DateComponents(year: 2026, month: 11, day: 12, hour: 15))!
         let snapshot = try engine.evaluate(work, at: now)
@@ -180,15 +224,31 @@ struct CheerUIIntegrationTests {
         controller.selectCheerPage(2)
         button("＋", in: controller.view).performClick(nil)
         field("wishNameInput", in: controller.view).stringValue = "周末去海边"
+        precondition(views(controller.view).contains { ($0 as? NSButton)?.title == "选择图标" }, "新增愿望应提供图标入口")
+        button("选择图标", in: controller.view).performClick(nil)
+        let icons = views(controller.view).compactMap { $0 as? NSButton }.filter { $0.accessibilityIdentifier().hasPrefix("wishIcon-") }
+        precondition(icons.count == 24 && icons.allSatisfy { $0.image != nil } && button("小牛", in: controller.view).state == .on)
+        controller.onCheerPageChange?()
+        button("海岛", in: controller.view).performClick(nil)
+        precondition(field("wishNameInput", in: controller.view).stringValue == "周末去海边", "选择图标应保留表单内容")
         field("wishTargetInput", in: controller.view).stringValue = "0"
         button("保存愿望", in: controller.view).performClick(nil)
         precondition(preferences.wishes.isEmpty, "零目标不保存，保留输入")
         field("wishTargetInput", in: controller.view).stringValue = "30"
         button("保存愿望", in: controller.view).performClick(nil)
         let created = try store.load(); precondition(created.wishes.first?.name == "周末去海边")
+        precondition(created.wishes.first?.iconID == "island")
         precondition(labels(controller.view).contains("¥0.00 / ¥30.00"))
         button("编辑", in: controller.view).performClick(nil)
+        button("选择图标", in: controller.view).performClick(nil)
+        precondition(button("海岛", in: controller.view).state == .on, "保存后编辑应回显选择")
+        button("无图标", in: controller.view).performClick(nil)
+        try capture(controller, name: "wish-form-none")
+        button("取消", in: controller.view).performClick(nil)
+        precondition(preferences == created, "取消不能覆盖已保存图标")
+        button("编辑", in: controller.view).performClick(nil)
         field("wishSeedInput", in: controller.view).stringValue = "31.25"
+        try capture(controller, name: "wish-form")
         button("保存愿望", in: controller.view).performClick(nil)
         precondition(labels(controller.view).contains("已达成 ✓ · 奖励由你决定"))
         precondition(!labels(controller.view).contains(where: { $0.contains("各愿望独立展示") }), "去掉红框里的说明文字")
@@ -199,11 +259,20 @@ struct CheerUIIntegrationTests {
         let left = cards[0].convert(cards[0].bounds, to: controller.view)
         let right = cards[1].convert(cards[1].bounds, to: controller.view)
         precondition(abs(right.minX - left.maxX - 12) < 0.1, "卡片间距沿用原型12点")
+        let wishSummary = button("我的小盼头", in: controller.view)
+        let summaryFrame = wishSummary.convert(wishSummary.bounds, to: controller.view)
+        let section = views(controller.view).first { $0 is CheerContentView }!
+        let sectionFrame = section.convert(section.bounds, to: controller.view)
+        print("愿望区域边距：左 \(summaryFrame.minX - sectionFrame.minX)，右 \(sectionFrame.maxX - summaryFrame.maxX)，高度 \(summaryFrame.height)")
+        precondition(abs(summaryFrame.minX - sectionFrame.minX) < 0.1 && abs(summaryFrame.maxX - sectionFrame.maxX) < 0.1, "愿望区域必须与内容区两侧对齐，不能因按钮装饰边距越界")
+        precondition(summaryFrame.height >= 80, "愿望摘要保留上下内边距，不挤压名称、金额与进度条")
         precondition(labels(controller.view).contains("给自己充个电") && !labels(controller.view).contains(where: { $0.hasPrefix("还差 ") }), "首页展示精简摘要及分组标题")
         var preview = preferences
-        preview.wishes[0].name = "一副降噪耳机"; preview.wishes[0].target = 3299; preview.wishes[0].seed = Decimal(string: "2712.50")!
+        preview.wishes[0].name = "手机"; preview.wishes[0].target = 100000; preview.wishes[0].seed = Decimal(string: "28.26")!
+        preview.wishes[0].iconID = "phone"
         controller.renderCheer(preview, report: nil, hidden: false, phase: .working, away: false, merit: 0, error: nil)
         try capture(controller, name: "cheer-home"); try captureHomeSection(controller)
+        try checkIcons(controller, store: store, original: preferences)
         button("管理愿望 ↗", in: controller.view).performClick(nil)
         precondition(navigation.selectedSegment == 2, "管理愿望文字入口可点击")
         controller.selectCheerPage(0)
@@ -217,6 +286,8 @@ struct CheerUIIntegrationTests {
         precondition(navigation.selectedSegment == 3, "木鱼整卡可点击")
         controller.selectCheerPage(0); work.hideAmounts = true; controller.onCheerPageChange?()
         let hiddenPreview = button("我的小盼头", in: controller.view)
+        button("更换图标", in: controller.view).performClick(nil)
+        precondition(labels(controller.view).contains("请先显示金额，再编辑愿望。") && !labels(controller.view).contains("选择图标"))
         precondition(hiddenPreview.accessibilityValue() as? String == "愿望进度已隐藏" && hiddenPreview.toolTip?.contains("31.25") == false, "首页摘要及辅助功能共同隐藏金额")
         work.hideAmounts = false; controller.onCheerPageChange?()
         print("PASS: 原型首页横向愿望、双列卡片布局、四个入口跳转及隐私")
