@@ -1,19 +1,19 @@
 {
-  "version": "0.4.3",
-  "notes": "# 牛马上班 0.4.3\n\n本次版本继续对齐 Windows/Tauri 与 macOS 的收入面板视觉，复刻 macOS 版的窄窗口构图与透明玻璃布局。\n\n## 更新内容\n\n- 调整 Windows 前端窗口上下留白，使标题区、收入面板和底部操作区与 macOS 版保持同一构图。\n- 调整面板横向视觉边界，使收入卡片、导航和底部按钮与 macOS 版截图对齐。\n- 保留 Windows 透明玻璃、Mica/Acrylic、四页打气功能和金额隐私遮罩。\n\n## 验证与范围\n\n- `npm run test:core` 通过。\n- `bash scripts/test-cheer-ui.sh` 通过。\n- 浏览器 434×903 视口验证收入页、木鱼页、木鱼点击和金额隐藏通过。\n- 当前环境未执行 Windows 10/11 真机安装包构建和 Mica/Acrylic 真机验收。\n\n源码归档分支：`release/0.4.3`；发布标签：`v0.4.3`。\n",
-  "pub_date": "2026-11-16T03:54:49Z",
+  "version": "0.4.4",
+  "notes": "macOS 原生版（构建 15）\n- 「我的小盼头」新增 24 枚原创图标。点击首页或愿望列表左侧的图标即可更换，选中后立即保存。\n- 新建或编辑愿望时也能选择图标，点击「保存愿望」后生效。选择「无图标」可收起占位，之后可在编辑页恢复。\n- 旧愿望默认显示小牛，已有金额和进度保持不变。调整了愿望卡片的留白、对齐和进度条。\n\nWindows 同步版本号，功能保持不变，本次愿望图标仅适用于 macOS 原生版。\n\n下载：Mac 请选择 universal.zip（Apple Silicon 与 Intel 通用，临时签名，未经 Apple 公证）；Windows x64 可选择 setup.exe 或 MSI。已使用 Windows 托管机验证 NSIS 0.2.1 升级至 0.4.4。\n源码归档：release/0.4.4。",
+  "pub_date": "2026-12-29T02:29:25Z",
   "platforms": {
     "windows-x86_64-nsis": {
-      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.3/niuma-0.4.3-windows-x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUJGLy9KSkszK0R6by85TUtJOW9Pb2tOV1FtOUF5am50bDRMVHdObjZBMXQ4Q2JyZ1NVWmlBT25ZbGRmQnJNMVc5VkI2WWpVbEFTekhnS0laTUdRbUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODA5NDA1CWZpbGU6bml1bWEtMC40LjMtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC40LjMKMEw1NXdYN0FoYjRtd25LcUcwYm5NbmRtN0RoTjA2ZUpRamtlTm9xZE5EVFFyeXE5bUR2V0ZLVHhJSmNQWWRvdlJFc1hGcmc2OHBIMHplc0c5NzFkQUE9PQo="
+      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-windows-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUJta01tNWZzcUt5SDNaZE4zZ2l4N1lOTHBUUHhwUXNiZGlIbDFuY2U2LzNHbGxPME5LYTBYSXc2bFVLMHF4bFpsZkVmUTQ1MmFyZXhhZmJLUDRwcWdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTExMzA1CWZpbGU6bml1bWEtMC40LjQtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC40LjQKUjdOK0NNQzVOODZKVUJjRnBIN2NVYzNBZmcxQmdoUkdWNTZzL0ZkY25zMXZjVVY4TjZyQlcyd0VWV2Z0cUkyb3NkOGVaSHJad3p1RC9DT2FRQXNzQkE9PQo="
     },
     "windows-x86_64": {
-      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.3/niuma-0.4.3-windows-x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUJGLy9KSkszK0R6by85TUtJOW9Pb2tOV1FtOUF5am50bDRMVHdObjZBMXQ4Q2JyZ1NVWmlBT25ZbGRmQnJNMVc5VkI2WWpVbEFTekhnS0laTUdRbUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODA5NDA1CWZpbGU6bml1bWEtMC40LjMtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC40LjMKMEw1NXdYN0FoYjRtd25LcUcwYm5NbmRtN0RoTjA2ZUpRamtlTm9xZE5EVFFyeXE5bUR2V0ZLVHhJSmNQWWRvdlJFc1hGcmc2OHBIMHplc0c5NzFkQUE9PQo="
+      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-windows-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUJta01tNWZzcUt5SDNaZE4zZ2l4N1lOTHBUUHhwUXNiZGlIbDFuY2U2LzNHbGxPME5LYTBYSXc2bFVLMHF4bFpsZkVmUTQ1MmFyZXhhZmJLUDRwcWdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTExMzA1CWZpbGU6bml1bWEtMC40LjQtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC40LjQKUjdOK0NNQzVOODZKVUJjRnBIN2NVYzNBZmcxQmdoUkdWNTZzL0ZkY25zMXZjVVY4TjZyQlcyd0VWV2Z0cUkyb3NkOGVaSHJad3p1RC9DT2FRQXNzQkE9PQo="
     },
     "windows-x86_64-msi": {
-      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.3/niuma-0.4.3-windows-x64.msi",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUVURmZBQzJWYzFsVjdxalludVBjZHV2VWloNVhVWGJPTHZHNU1LZHZGY1FDcE5vZlVvUmkzRG5sbmRTVzZoZ0VsVmJlQUpJdVJ1K1UyYlJpYlNzbXdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODA5NDA1CWZpbGU6bml1bWEtMC40LjMtd2luZG93cy14NjQubXNpCXZlcnNpb246MC40LjMKTnMya3dYR0JseUVoY2xqU21KZjhIaVZKS245clo3eWNzNUtvRDBtbVVUMXZzYm56KzlYMnRUVTBJN2EzMGhrci9FaDRIdnV3TmtQVnBmcGN4OUpXQXc9PQo="
+      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-windows-x64.msi",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUR4SlVxSCtld1NaSU1XaC96WmpDZHNpUE05R2FWbVpZNXFyazAvT3JZUHlnUXlobitpM1ozL3Z4cGZkdEF0VWRMLzVSSHZzcDVSc2x1SldzUHRwMXdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTExMzA1CWZpbGU6bml1bWEtMC40LjQtd2luZG93cy14NjQubXNpCXZlcnNpb246MC40LjQKdXFtK1l5d0dtTDczcDdBZnlPcnNhb3hpVmZXSHAyVXVpRUV5SjhZS1FaNFIyQkhUV1FiLzFzWDNueHhWNFFSem50WmhtWWtRRWhmVnRJMzJTWkFQRFE9PQo="
     }
   }
 }

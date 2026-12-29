@@ -1,20 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>牛马上班</title><link>https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.4.3</link><item><title>0.4.3</title><description sparkle:format="plain-text"><![CDATA[# 牛马上班 0.4.3
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>牛马上班</title><link>https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.4.4</link><item><title>0.4.4</title><description sparkle:format="plain-text"><![CDATA[macOS 原生版（构建 15）
+- 「我的小盼头」新增 24 枚原创图标。点击首页或愿望列表左侧的图标即可更换，选中后立即保存。
+- 新建或编辑愿望时也能选择图标，点击「保存愿望」后生效。选择「无图标」可收起占位，之后可在编辑页恢复。
+- 旧愿望默认显示小牛，已有金额和进度保持不变。调整了愿望卡片的留白、对齐和进度条。
 
-本次版本继续对齐 Windows/Tauri 与 macOS 的收入面板视觉，复刻 macOS 版的窄窗口构图与透明玻璃布局。
+Windows 同步版本号，功能保持不变，本次愿望图标仅适用于 macOS 原生版。
 
-## 更新内容
-
-- 调整 Windows 前端窗口上下留白，使标题区、收入面板和底部操作区与 macOS 版保持同一构图。
-- 调整面板横向视觉边界，使收入卡片、导航和底部按钮与 macOS 版截图对齐。
-- 保留 Windows 透明玻璃、Mica/Acrylic、四页打气功能和金额隐私遮罩。
-
-## 验证与范围
-
-- `npm run test:core` 通过。
-- `bash scripts/test-cheer-ui.sh` 通过。
-- 浏览器 434×903 视口验证收入页、木鱼页、木鱼点击和金额隐藏通过。
-- 当前环境未执行 Windows 10/11 真机安装包构建和 Mica/Acrylic 真机验收。
-
-源码归档分支：`release/0.4.3`；发布标签：`v0.4.3`。
-]]></description><pubDate>Mon, 16 Nov 2026 03:54:49 GMT</pubDate><sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.3/niuma-0.4.3-macOS-universal.zip" sparkle:version="14" sparkle:shortVersionString="0.4.3" length="3376995" type="application/octet-stream" sparkle:edSignature="JVzQVQVkl4JjIN/VcYHw092Mjfsl32qvFuKZ2QMzYLAPenCuyWjg2HmLDNEGSb+rlMmblLUtOoLv7FmiksWADw=="/></item></channel></rss>
+下载：Mac 请选择 universal.zip（Apple Silicon 与 Intel 通用，临时签名，未经 Apple 公证）；Windows x64 可选择 setup.exe 或 MSI。已使用 Windows 托管机验证 NSIS 0.2.1 升级至 0.4.4。
+源码归档：release/0.4.4。]]></description><pubDate>Tue, 29 Dec 2026 02:29:25 GMT</pubDate><sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.4.4/niuma-0.4.4-macOS-universal.zip" sparkle:version="15" sparkle:shortVersionString="0.4.4" length="5220581" type="application/octet-stream" sparkle:edSignature="yP4CIx1ja97jDI7Y+37B3f52r8SJVmp1U4s0hN2MtxAefEHvE4A0AZu2SGtb44ivL+9VBPbY030D/5MaQBnuBQ=="/></item></channel></rss>
