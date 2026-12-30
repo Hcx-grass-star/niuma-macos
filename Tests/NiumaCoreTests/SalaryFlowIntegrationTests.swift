@@ -280,6 +280,11 @@ struct SalaryFlowIntegrationTests {
         try expectEqual(ChinaHolidayCalendar.supportedYears, [2026, 2027])
         try expectEqual(ChinaHolidayCalendar.hasData(for: 2027), true)
         try expectEqual(ChinaHolidayCalendar.hasData(for: 2028), false)
+        let coverageText = "已内置 2026、2027 年官方安排；未内置年份按每周排班计算。"
+        try expectEqual(ChinaHolidayCalendar.statusText(for: 2026, enabled: true), coverageText)
+        try expectEqual(ChinaHolidayCalendar.statusText(for: 2027, enabled: true), coverageText)
+        try expectEqual(ChinaHolidayCalendar.statusText(for: 2026, enabled: false), coverageText)
+        try expectEqual(ChinaHolidayCalendar.statusText(for: 2028, enabled: true), "2028 年安排缺失，将按每周排班计算。")
         try expectEqual(IncomeEngine(calendar: calendar).workdays(in: date(1, 12, month: 1, year: 2026), settings: settings), 21)
         let holiday = try persistedSnapshot(settings, at: date(1, 14, month: 1, year: 2026))
         try expectEqual(holiday.phase, .off)

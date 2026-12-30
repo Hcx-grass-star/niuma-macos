@@ -27,11 +27,16 @@ export function isScheduledDate(date, settings) {
   return settings.weekdays.includes(date.getDay());
 }
 
+/** 返回已内置年度安排的升序年份列表。 */
+export function supportedHolidayYears() {
+  return Object.keys(holidayData).sort((a, b) => Number(a) - Number(b));
+}
+
 /** 返回开关开启后当前年份是否有可用年度数据。 */
 export function holidayDataStatus(year, enabled) {
   if (!enabled) return { available: true, message: '' };
   const annual = annualHolidaySchedule(year);
   return annual
-    ? { available: true, message: `已内置${year}年全国节假日及调休安排` }
+    ? { available: true, message: `已内置${supportedHolidayYears().join('、')}年全国节假日及调休安排` }
     : { available: false, message: `${year}年全国安排尚未内置，将按每周排班计算` };
 }

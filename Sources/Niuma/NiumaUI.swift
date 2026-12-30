@@ -771,10 +771,22 @@ final class NiumaSecureTextField: NSSecureTextField {
 /// 统一下拉选择器，保留原生菜单弹出与辅助功能，替换系统亮蓝胶囊箭头。
 @MainActor
 final class NiumaPopUpButton: NSPopUpButton {
+    private let minWidth: CGFloat
+    private let controlHeight: CGFloat
+    private let monospaced: Bool
     override var isFlipped: Bool { true }
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
 
-    init(items: [String] = []) {
+    private var labelFont: NSFont {
+        monospaced
+            ? .monospacedDigitSystemFont(ofSize: 12.5, weight: .medium)
+            : .systemFont(ofSize: 12.5, weight: .medium)
+    }
+
+    init(items: [String] = [], minWidth: CGFloat = 88, height: CGFloat = 32, monospaced: Bool = false) {
+        self.minWidth = minWidth
+        self.controlHeight = height
+        self.monospaced = monospaced
         super.init(frame: .zero, pullsDown: false)
         isBordered = false
         focusRingType = .none
@@ -812,9 +824,9 @@ final class NiumaPopUpButton: NSPopUpButton {
     }
 
     override var intrinsicContentSize: NSSize {
-        let font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
+        let font = labelFont
         let widest = itemTitles.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 48
-        return NSSize(width: max(88, widest + 38), height: 32)
+        return NSSize(width: max(minWidth, widest + 36), height: controlHeight)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -830,7 +842,7 @@ final class NiumaPopUpButton: NSPopUpButton {
         path.stroke()
 
         let text = titleOfSelectedItem ?? ""
-        let font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
+        let font = labelFont
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
         let attrs: [NSAttributedString.Key: Any] = [

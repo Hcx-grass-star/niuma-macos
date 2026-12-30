@@ -85,9 +85,59 @@ struct CountdownUIIntegrationTests {
         var saved: CountdownPreferences?
         let editor = CountdownWindowController(preferences: preferences, legacyIncome: false, onSave: { saved = $0 })
         editor.showWindow(nil)
-        let save: NSButton = findButton(editor.window!.contentView!, title: "保存")!
+        let editorContent = editor.window!.contentView!
+        precondition(findView(NSDatePicker.self, in: editorContent) == nil, "不应再使用拆分的 NSDatePicker")
+        precondition(findView(CountdownTargetPicker.self, in: editorContent) != nil, "应使用统一的 CountdownTargetPicker")
+        let save: NSButton = findButton(editorContent, title: "保存")!
         save.performClick(nil)
         precondition(saved == preferences)
+
+        // 验证统一目标选择弹窗：切换为下一次下班并保存。
+        var workEndSaved: CountdownPreferences?
+        let workEndEditor = CountdownWindowController(preferences: preferences, legacyIncome: false, onSave: { workEndSaved = $0 })
+        workEndEditor.showWindow(nil)
+        workEndEditor.window!.contentView!.layoutSubtreeIfNeeded()
+        let workEndPicker = findView(CountdownTargetPicker.self, in: workEndEditor.window!.contentView!)!
+        workEndPicker.performClick(nil)
+        precondition(workEndPicker.isPopoverShown, "点击目标选择器应展开弹窗")
+        let workEndPopoverView = workEndPicker.popoverController!.view
+        findButton(workEndPopoverView, title: "下一次下班")!.performClick(nil)
+        precondition(workEndPicker.countdownType == .nextWorkEnd, "切换分段应更新规则为下一次下班")
+        findButton(workEndEditor.window!.contentView!, title: "保存")!.performClick(nil)
+        precondition(workEndSaved?.events.first?.type == .nextWorkEnd, "保存后应保留下一次下班规则")
+
+        // 验证从下一次下班切回指定时间并修改日期与时分后保存。
+        var fixedSaved: CountdownPreferences?
+        let fixedEditor = CountdownWindowController(preferences: workEndSaved!, legacyIncome: false, onSave: { fixedSaved = $0 })
+        fixedEditor.showWindow(nil)
+        fixedEditor.window!.contentView!.layoutSubtreeIfNeeded()
+        let fixedPicker = findView(CountdownTargetPicker.self, in: fixedEditor.window!.contentView!)!
+        fixedPicker.performClick(nil)
+        let fixedPopoverView = fixedPicker.popoverController!.view
+        findButton(fixedPopoverView, title: "指定时间")!.performClick(nil)
+        findButton(fixedPopoverView, title: "今天")!.performClick(nil)
+        let hourPopup = findView(NiumaPopUpButton.self, identifier: "countdownHourPopup", in: fixedPopoverView)!
+        let minutePopup = findView(NiumaPopUpButton.self, identifier: "countdownMinutePopup", in: fixedPopoverView)!
+        hourPopup.selectItem(at: 9)
+        _ = NSApp.sendAction(hourPopup.action!, to: hourPopup.target, from: hourPopup)
+        minutePopup.selectItem(at: 30)
+        _ = NSApp.sendAction(minutePopup.action!, to: minutePopup.target, from: minutePopup)
+        findButton(fixedPopoverView, title: "完成")!.performClick(nil)
+        precondition(!fixedPicker.isPopoverShown, "点击完成应收起弹窗")
+        findButton(fixedEditor.window!.contentView!, title: "保存")!.performClick(nil)
+        precondition(fixedSaved?.events.first?.type == .fixed, "保存后应切回指定时间")
+        let calendar = Calendar.autoupdatingCurrent
+        let todayComps = calendar.dateComponents([.year, .month, .day], from: Date())
+        let savedComps = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: fixedSaved!.events[0].targetAt!)
+        precondition(
+            savedComps.year == todayComps.year &&
+            savedComps.month == todayComps.month &&
+            savedComps.day == todayComps.day &&
+            savedComps.hour == 9 &&
+            savedComps.minute == 30 &&
+            savedComps.second == 0,
+            "保存后的日期与时分应匹配弹窗选择"
+        )
         // 不改系统时钟：真实调度器在隐藏面板期间删除到期项并写回隔离文件。
         preferences.events = [CountdownEvent(title: "即将到期", targetAt: Date().addingTimeInterval(1)),
                               CountdownEvent(title: "稍后", targetAt: Date().addingTimeInterval(3600))]
@@ -123,5 +173,10 @@ struct CountdownUIIntegrationTests {
     @MainActor static func findButton(_ view: NSView, title: String) -> NSButton? {
         if let button = view as? NSButton, button.title == title { return button }
         return view.subviews.compactMap { findButton($0, title: title) }.first
+    }
+    /// 递归查找指定类型的视图，可选按无障碍标识筛选。
+    @MainActor static func findView<T: NSView>(_ type: T.Type, identifier: String? = nil, in view: NSView) -> T? {
+        if let match = view as? T, identifier == nil || match.accessibilityIdentifier() == identifier { return match }
+        return view.subviews.compactMap { findView(type, identifier: identifier, in: $0) }.first
     }
 }

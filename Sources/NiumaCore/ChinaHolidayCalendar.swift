@@ -32,6 +32,18 @@ public enum ChinaHolidayCalendar {
     /// 返回年份是否有官方完整安排，供设置页解释回退行为。
     public static func hasData(for year: Int) -> Bool { years[String(year)] != nil }
 
+    /// 返回设置页展示的内置年份覆盖范围及缺失回退说明。
+    public static func statusText(for year: Int, enabled: Bool) -> String {
+        let supported = supportedYears.sorted()
+        let coverage = supported.isEmpty
+            ? "未内置官方年度安排；按每周排班计算。"
+            : "已内置 \(supported.map(String.init).joined(separator: "、")) 年官方安排；未内置年份按每周排班计算。"
+        if enabled && !hasData(for: year) {
+            return "\(year) 年安排缺失，将按每周排班计算。"
+        }
+        return coverage
+    }
+
     /// 返回开关开启后的日期依据说明。
     public static func reason(on date: Date, settings: WorkSettings, calendar: Calendar) -> String {
         guard settings.chinaHolidayEnabled else { return "按每周排班" }

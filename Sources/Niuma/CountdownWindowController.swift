@@ -10,12 +10,8 @@ private struct CountdownRow {
     let title: NiumaTextField
     /// 控制是否在面板和主倒计时选择中出现。
     let enabled: NiumaChipButton
-    /// 目标规则选择。
-    let type: NiumaPopUpButton
-    /// 固定事件的本地日期时间。
-    let date: NSDatePicker
-    /// 包裹日期控件的纸面描边盒，便于随规则一起隐藏。
-    let dateBox: NSView
+    /// 合并规则切换与日期时间选择的统一目标控件。
+    let targetPicker: CountdownTargetPicker
 }
 
 /// 独立管理倒计时与菜单栏布局，不要求先输入工资。
@@ -81,8 +77,11 @@ final class CountdownWindowController: NSWindowController, NSWindowDelegate, NST
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// 关闭时移除对编辑器的引用。
-    func windowWillClose(_ notification: Notification) { onClose?() }
+    /// 关闭时收起全部弹出面板并移除对编辑器的引用。
+    func windowWillClose(_ notification: Notification) {
+        rows.forEach { $0.targetPicker.dismissPopover() }
+        onClose?()
+    }
 
     /// 创建分组卡片化的菜单栏与倒计时表单。
     private func buildForm() {
@@ -210,30 +209,18 @@ final class CountdownWindowController: NSWindowController, NSWindowDelegate, NST
         return bar
     }
 
-    /// 编辑行使用系统日期控件并外包纸面圆角框，保持与输入框视觉统一。
+    /// 编辑行使用统一的目标时间选择组件，将规则与日期时间合并为单一入口。
     private func makeRow(_ event: CountdownEvent) -> CountdownRow {
         let title = NiumaTextField(string: event.title, placeholder: "输入倒计时名称")
         title.delegate = self
         title.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
         let enabled = NiumaChipButton("启用", checked: event.enabled, target: self, action: #selector(updatePrimary))
-        let type = NiumaPopUpButton(items: ["指定时间", "下一次下班"])
-        type.selectItem(at: event.type == .fixed ? 0 : 1)
-        type.target = self
-        type.action = #selector(changeType)
-
-        let date = NSDatePicker()
-        date.datePickerElements = [.yearMonthDay, .hourMinute]
-        date.datePickerStyle = .textFieldAndStepper
-        date.isBordered = false
-        date.drawsBackground = false
-        date.textColor = NiumaTheme.ink
-        date.font = .monospacedDigitSystemFont(ofSize: 12.5, weight: .regular)
-        date.dateValue = event.targetAt ?? Date().addingTimeInterval(86400)
-
-        let dateBox = NiumaCard(style: .paper, cornerRadius: 8, inset: 5, content: date)
-        dateBox.isHidden = event.type == .nextWorkEnd
-        return CountdownRow(event: event, title: title, enabled: enabled, type: type, date: date, dateBox: dateBox)
+        let targetPicker = CountdownTargetPicker(
+            type: event.type,
+            date: event.targetAt ?? Date().addingTimeInterval(86400)
+        )
+        return CountdownRow(event: event, title: title, enabled: enabled, targetPicker: targetPicker)
     }
 
     /// 重建结构时保留现有输入控件，不丢失草稿。
@@ -258,7 +245,7 @@ final class CountdownWindowController: NSWindowController, NSWindowDelegate, NST
             topLine.alignment = .centerY
             topLine.spacing = 8
 
-            let bottomLine = NiumaUI.leadingRow([row.type, row.dateBox])
+            let bottomLine = NiumaUI.leadingRow([row.targetPicker])
             let itemCard = NiumaCard(style: .soft, cornerRadius: 10, inset: 12, spacing: 8, views: [topLine, bottomLine])
             list.addArrangedSubview(itemCard)
             itemCard.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
@@ -284,13 +271,6 @@ final class CountdownWindowController: NSWindowController, NSWindowDelegate, NST
     /// 标题修改后同步主事件选项，并保留当前选择。
     func controlTextDidChange(_ notification: Notification) { updatePrimary() }
 
-    /// 规则切换时隐藏无关的固定日期输入。
-    @objc private func changeType() {
-        for row in rows {
-            row.dateBox.isHidden = row.type.indexOfSelectedItem == 1
-        }
-    }
-
     /// 自定义输入仅在对应档位可编辑。
     @objc private func changeWidth() {
         width.isEnabled = widthMode.indexOfSelectedItem == 4
@@ -314,19 +294,21 @@ final class CountdownWindowController: NSWindowController, NSWindowDelegate, NST
 
     /// 只移除选中的本地草稿，保存后才生效。
     @objc private func remove(_ sender: NSButton) {
+        rows[sender.tag].targetPicker.dismissPopover()
         rows.remove(at: sender.tag)
         rebuild()
     }
 
     /// 校验与原子保存完成后关闭，失败保留草稿。
     @objc private func save() {
+        rows.forEach { $0.targetPicker.dismissPopover() }
         var next = original
         next.events = rows.map {
             CountdownEvent(
                 id: $0.event.id,
                 title: $0.title.stringValue.trimmingCharacters(in: .whitespacesAndNewlines),
-                type: $0.type.indexOfSelectedItem == 0 ? .fixed : .nextWorkEnd,
-                targetAt: $0.date.dateValue,
+                type: $0.targetPicker.countdownType,
+                targetAt: $0.targetPicker.targetDate,
                 enabled: $0.enabled.state == .on
             )
         }

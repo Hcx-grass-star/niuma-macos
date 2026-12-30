@@ -51,7 +51,9 @@ function testChinaHolidaySchedule() {
   assert.equal(evaluateIncome(enabled, new Date(2026, 0, 4, 14)).amount, 500);
   assert.equal(evaluateIncome(enabled, new Date(2026, 1, 16, 14)).phase, 'off');
   assert.equal(evaluateIncome(enabled, new Date(2026, 0, 5, 14)).amount, 500);
+  assert.equal(holidayDataStatus(2026, true).message, '已内置2026、2027年全国节假日及调休安排');
   assert.equal(holidayDataStatus(2027, true).available, true);
+  assert.equal(holidayDataStatus(2027, true).message, '已内置2026、2027年全国节假日及调休安排');
   assert.equal(scheduleInfo(new Date(2027, 0, 1), enabled).kind, 'holiday');
   assert.equal(evaluateIncome(enabled, new Date(2027, 0, 1, 14)).phase, 'off');
   assert.equal(scheduleInfo(new Date(2027, 0, 31), enabled).kind, 'makeup');
