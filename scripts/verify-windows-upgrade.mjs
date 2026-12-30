@@ -55,7 +55,7 @@ try {
     InstallPackage $NewInstaller @('/S')
     $entries = @(ProductEntries '${currentProductName}')
     if ($entries.Count -ne 1 -or !$entries[0].DisplayVersion.StartsWith('${currentVersion}')) { throw 'Upgrade did not produce a single uninstall entry for ${currentProductName} ${currentVersion}.' }
-    $entryDir = if ($entries[0].InstallLocation) { $entries[0].InstallLocation } elseif ($entries[0].DisplayIcon) { Split-Path ($entries[0].DisplayIcon.Trim('"').Split(',')[0]) } else { $InstallPath }
+    $entryDir = if ($entries[0].InstallLocation) { $entries[0].InstallLocation.Trim('"') } elseif ($entries[0].DisplayIcon) { Split-Path ($entries[0].DisplayIcon.Trim('"').Split(',')[0]) } else { $InstallPath }
     $after = InstalledBinary $entryDir
     if (!$after -or !$after.VersionInfo.ProductVersion.StartsWith('${currentVersion}')) { throw 'New installer did not install executable version ${currentVersion}.' }
     if ([IO.File]::ReadAllText($sentinel) -ne 'salary-and-schedule-must-stay') { throw 'Upgrade changed persisted application data.' }
