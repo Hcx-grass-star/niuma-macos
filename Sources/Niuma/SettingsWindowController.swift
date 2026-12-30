@@ -648,9 +648,13 @@ final class SettingsWindowController: NSWindowController, NSTextFieldDelegate, N
     /// 显示内置年度数据覆盖范围，并明确缺失年份的回退规则。
     @objc private func updateHolidayStatus() {
         let year = Calendar.autoupdatingCurrent.component(.year, from: Date())
+        let supported = ChinaHolidayCalendar.supportedYears.sorted()
+        let fallback = supported.isEmpty
+            ? "未内置官方年度安排；按每周排班计算。"
+            : "已内置 \(supported.map(String.init).joined(separator: "、")) 年官方安排；未内置年份按每周排班计算。"
         chinaHolidayStatus.stringValue = chinaHoliday.state == .on
             ? (ChinaHolidayCalendar.hasData(for: year) ? "已内置 \(year) 年官方安排；未内置年份按每周排班计算。" : "\(year) 年安排缺失，将按每周排班计算。")
-            : "已内置 2026 年官方安排；未内置年份按每周排班计算。"
+            : fallback
         updatePreview()
     }
 

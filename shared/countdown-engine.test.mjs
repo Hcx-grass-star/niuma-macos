@@ -52,7 +52,9 @@ assert.equal(nextIncomeBoundary({ ...schedule, rests:[] }, new Date(2026,10,7,12
 const holidayNow = new Date(2026, 0, 1, 10);
 const holidayEnd = evaluateCountdowns([events[1]], { ...schedule, chinaHolidayEnabled:true }, holidayNow)[0];
 assert.equal(holidayEnd.targetAt, new Date(2026,0,4,18).getTime());
-console.log('PASS: 下班倒计时跳过元旦长假并识别周日补班');
+const springHoliday2027 = evaluateCountdowns([events[1]], { ...schedule, chinaHolidayEnabled:true }, new Date(2027, 1, 5, 10))[0];
+assert.equal(springHoliday2027.targetAt, new Date(2027, 1, 14, 18).getTime());
+console.log('PASS: 下班倒计时跳过元旦及2027春节长假并识别周日补班');
 
 // 到期按目标毫秒判定；关闭项和循环下班不被删除，重载后也不恢复完成项。
 const saved = { events: [...events, { ...events[0], id: 'disabled', enabled: false }], menuCountdownID: 'a', menuMode: 'both', menuWidth: 120 };

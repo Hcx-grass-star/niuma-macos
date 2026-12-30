@@ -59,7 +59,7 @@ struct SalaryFlowIntegrationTests {
             }
             if profile == 2 { settings.chinaHolidayEnabled = true }
             if profile == 3 { settings.divisorMode = .fixed; settings.fixedDays = 22 }
-            for (index, point) in [(2026, 1, 4, 14), (2026, 2, 1, 2), (2026, 11, 4, 14), (2026, 12, 31, 23), (2027, 1, 1, 2), (2024, 3, 1, 0)].enumerated() {
+            for (index, point) in [(2026, 1, 4, 14), (2026, 2, 1, 2), (2026, 11, 4, 14), (2026, 12, 31, 23), (2027, 1, 1, 2), (2024, 3, 1, 0), (2027, 1, 31, 14), (2027, 2, 14, 14)].enumerated() {
                 let now = date(point.2, point.3, month: point.1, year: point.0)
                 let snapshot = try persistedSnapshot(settings, at: now)
                 output.append([
@@ -273,10 +273,13 @@ struct SalaryFlowIntegrationTests {
         try expectEqual(amount(fixed.yearToDateAmount), 1500)
     }
 
-    /// 第一期：2026 官方放假、补班覆盖每周排班，2027 缺失时回退每周排班。
+    /// 第一期：2026、2027 官方放假、补班覆盖每周排班，2028 缺失时回退每周排班。
     func testChinaHolidaySchedule() throws {
         var settings = monthly()
         settings.chinaHolidayEnabled = true
+        try expectEqual(ChinaHolidayCalendar.supportedYears, [2026, 2027])
+        try expectEqual(ChinaHolidayCalendar.hasData(for: 2027), true)
+        try expectEqual(ChinaHolidayCalendar.hasData(for: 2028), false)
         try expectEqual(IncomeEngine(calendar: calendar).workdays(in: date(1, 12, month: 1, year: 2026), settings: settings), 21)
         let holiday = try persistedSnapshot(settings, at: date(1, 14, month: 1, year: 2026))
         try expectEqual(holiday.phase, .off)
@@ -285,9 +288,29 @@ struct SalaryFlowIntegrationTests {
         try expectEqual(makeup.phase, .working)
         try expectEqual(amount(makeup), 500)
         try expectEqual(makeup.scheduleReason, "调休上班")
-        let missingYear = try persistedSnapshot(settings, at: date(1, 14, month: 1, year: 2027))
+        try expectEqual(IncomeEngine(calendar: calendar).workdays(in: date(1, 12, month: 1, year: 2027), settings: settings), 21)
+        try expectEqual(IncomeEngine(calendar: calendar).workdays(in: date(1, 12, month: 2, year: 2027), settings: settings), 15)
+        try expectEqual(IncomeEngine(calendar: calendar).workdays(in: date(1, 12, month: 10, year: 2027), settings: settings), 17)
+        let newYear2027 = try persistedSnapshot(settings, at: date(1, 14, month: 1, year: 2027))
+        try expectEqual(newYear2027.phase, .off)
+        try expectEqual(newYear2027.scheduleReason, "节假日休息")
+        let makeupJan2027 = try persistedSnapshot(settings, at: date(31, 14, month: 1, year: 2027))
+        try expectEqual(makeupJan2027.phase, .working)
+        try expectEqual(makeupJan2027.scheduleReason, "调休上班")
+        let springHoliday2027 = try persistedSnapshot(settings, at: date(5, 12, month: 2, year: 2027))
+        try expectEqual(springHoliday2027.nextBoundary, date(14, 9, month: 2, year: 2027))
+        let makeupFeb2027 = try persistedSnapshot(settings, at: date(14, 14, month: 2, year: 2027))
+        try expectEqual(makeupFeb2027.phase, .working)
+        try expectEqual(makeupFeb2027.scheduleReason, "调休上班")
+        try expectEqual(amount(makeupFeb2027), 700)
+        try expectEqual(try persistedSnapshot(settings, at: date(9, 14, month: 6, year: 2027)).phase, .off)
+        try expectEqual(try persistedSnapshot(settings, at: date(15, 14, month: 9, year: 2027)).phase, .off)
+        try expectEqual(try persistedSnapshot(settings, at: date(26, 14, month: 9, year: 2027)).phase, .working)
+        try expectEqual(try persistedSnapshot(settings, at: date(1, 14, month: 10, year: 2027)).phase, .off)
+        try expectEqual(try persistedSnapshot(settings, at: date(9, 14, month: 10, year: 2027)).phase, .working)
+        let missingYear = try persistedSnapshot(settings, at: date(3, 14, month: 1, year: 2028))
         try expectEqual(missingYear.phase, .working)
-        try expectEqual(missingYear.scheduleReason, "2027年安排缺失，按每周排班")
+        try expectEqual(missingYear.scheduleReason, "2028年安排缺失，按每周排班")
         let longHoliday = try persistedSnapshot(settings, at: date(15, 12, month: 2))
         try expectEqual(longHoliday.nextBoundary, date(24, 9, month: 2))
         settings.chinaHolidayEnabled = false

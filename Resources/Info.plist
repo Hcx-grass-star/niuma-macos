@@ -4,15 +4,15 @@
 <dict>
     <key>CFBundleIdentifier</key><string>com.hcxgrassstar.niuma.development</string>
     <key>CFBundleExecutable</key><string>Niuma</string>
-    <key>CFBundleName</key><string>牛马上班（开发版）</string>
-    <key>CFBundleDisplayName</key><string>牛马上班（开发版）</string>
+    <key>CFBundleName</key><string>薪迹（开发版）</string>
+    <key>CFBundleDisplayName</key><string>薪迹（开发版）</string>
     <!-- production / development / test：正式打包脚本覆盖为 production。 -->
     <key>NiumaBuildChannel</key><string>development</string>
     <!-- 系统设置、Finder 与其他应用使用同一份多尺寸应用图标。 -->
     <key>CFBundleIconFile</key><string>AppIcon.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.5.1</string>
-    <key>CFBundleVersion</key><string>17</string>
+    <key>CFBundleShortVersionString</key><string>0.6.0</string>
+    <key>CFBundleVersion</key><string>18</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
     <key>LSMultipleInstancesProhibited</key><false/>

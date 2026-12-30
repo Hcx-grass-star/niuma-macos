@@ -12,7 +12,7 @@ swift build --package-path "$project_root" -c release --disable-automatic-resolu
 swift build --package-path "$project_root" -c release --disable-automatic-resolution \
     --product NiumaInstaller "${arch_flags[@]}" ${sandbox_flag[@]+"${sandbox_flag[@]}"}
 binary_dir="$(swift build --package-path "$project_root" -c release --show-bin-path "${arch_flags[@]}")"
-app_dir="$project_root/build/牛马上班.app"
+app_dir="$project_root/build/薪迹.app"
 install -d "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources" "$app_dir/Contents/Helpers" "$app_dir/Contents/Frameworks"
 install -m 755 "$binary_dir/Niuma" "$app_dir/Contents/MacOS/Niuma"
 install -m 755 "$binary_dir/NiumaInstaller" "$app_dir/Contents/Helpers/NiumaInstaller"
@@ -36,13 +36,13 @@ PY
 if [ "${NIUMA_DISTRIBUTION:-0}" = "1" ]; then
     /usr/libexec/PlistBuddy -c "Set :NiumaBuildChannel production" "$app_dir/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.hcxgrassstar.niuma" "$app_dir/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleName 牛马上班" "$app_dir/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 牛马上班" "$app_dir/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleName 薪迹" "$app_dir/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 薪迹" "$app_dir/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :NiumaInstallOnLaunch true" "$app_dir/Contents/Info.plist"
 else
     /usr/libexec/PlistBuddy -c "Set :NiumaBuildChannel development" "$app_dir/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleName 牛马上班（开发版）" "$app_dir/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 牛马上班（开发版）" "$app_dir/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleName 薪迹（开发版）" "$app_dir/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 薪迹（开发版）" "$app_dir/Contents/Info.plist"
 fi
 source_hash="$(python3 - "$project_root" <<'PY'
 from pathlib import Path

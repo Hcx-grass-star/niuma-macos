@@ -23,7 +23,7 @@ public enum AppBuildChannel: String, Sendable {
 
     /// 正式版沿用产品名称，其他环境始终携带醒目的环境后缀。
     public var displayName: String {
-        self == .production ? "牛马上班" : "牛马上班（" + title + "）"
+        self == .production ? "薪迹" : "薪迹（" + title + "）"
     }
 
     /// 非正式包使用独立应用身份与配置目录，避免被当作已运行的正式应用。

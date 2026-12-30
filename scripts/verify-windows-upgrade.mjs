@@ -8,8 +8,9 @@ import { readFile } from 'node:fs/promises';
 const isolatedRunner = process.platform === 'win32' && process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted';
 if (isolatedRunner) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  /** 当前构建的正式版本，供升级验收匹配安装器和注册表版本。 */
+  /** 当前构建的正式版本与显示名称，供升级验收匹配安装器和注册表版本。 */
   const currentVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
+  const currentProductName = JSON.parse(await readFile(join(root, 'src-tauri/tauri.conf.json'), 'utf8')).productName;
   const workspace = await mkdtemp(join(process.env.RUNNER_TEMP, 'niuma-upgrade-'));
   const baseline = join(workspace, 'baseline');
   const target = resolve(root, 'src-tauri/target');
@@ -27,39 +28,44 @@ if (isolatedRunner) {
     // UTF-8 BOM 确保 Windows PowerShell 5 能正确读取中文产品名。
     await writeFile(script, '\ufeff' + String.raw`param([string]$OldInstaller, [string]$NewInstaller, [string]$InstallPath)
 $ErrorActionPreference = 'Stop'
-function ProductEntries {
-    @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq '牛马上班' })
+function ProductEntries([string]$DisplayName) {
+    @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $DisplayName })
 }
-function InstalledBinary {
-    @(Get-ChildItem $InstallPath -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall' -and $_.VersionInfo.ProductVersion })[0]
+function AllProductEntries {
+    @(ProductEntries '${currentProductName}') + @(ProductEntries '牛马上班')
+}
+function InstalledBinary([string]$Dir) {
+    @(Get-ChildItem $Dir -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall' -and $_.VersionInfo.ProductVersion })[0]
 }
 function InstallPackage([string]$File, [string[]]$Arguments) {
     $process = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
 }
-if ((ProductEntries).Count -ne 0 -or (Test-Path $InstallPath)) { throw 'Runner already contains this application; refusing to change it.' }
+if ((AllProductEntries).Count -ne 0 -or (Test-Path $InstallPath)) { throw 'Runner already contains this application; refusing to change it.' }
 $data = Join-Path $env:LOCALAPPDATA 'com.hcxgrassstar.niuma'
 if (Test-Path $data) { throw 'Runner already contains application data; refusing to change it.' }
 $sentinel = Join-Path $data 'niuma-upgrade-test.txt'
 try {
     InstallPackage $OldInstaller @('/S', "/D=$InstallPath")
-    $before = InstalledBinary
+    $before = InstalledBinary $InstallPath
     if (!$before -or !$before.VersionInfo.ProductVersion.StartsWith('0.2.1')) { throw 'Baseline executable is not 0.2.1.' }
     New-Item -ItemType Directory -Path $data -Force | Out-Null
     [IO.File]::WriteAllText($sentinel, 'salary-and-schedule-must-stay')
-    # 新安装器不传自定义目录，验证能沿用注册表中的旧位置。
+    # 新安装器不传自定义目录，验证能保留数据并升级到新品牌名称。
     InstallPackage $NewInstaller @('/S')
-    $after = InstalledBinary
-    if (!$after -or !$after.VersionInfo.ProductVersion.StartsWith('${currentVersion}')) { throw 'New installer did not replace the old executable in place.' }
-    $entries = @(ProductEntries)
-    if ($entries.Count -ne 1 -or !$entries[0].DisplayVersion.StartsWith('${currentVersion}')) { throw 'Upgrade left duplicate uninstall entries or an old version.' }
+    $entries = @(ProductEntries '${currentProductName}')
+    if ($entries.Count -ne 1 -or !$entries[0].DisplayVersion.StartsWith('${currentVersion}')) { throw 'Upgrade did not produce a single uninstall entry for ${currentProductName} ${currentVersion}.' }
+    $entryDir = if ($entries[0].InstallLocation) { $entries[0].InstallLocation } elseif ($entries[0].DisplayIcon) { Split-Path ($entries[0].DisplayIcon.Trim('"').Split(',')[0]) } else { $InstallPath }
+    $after = InstalledBinary $entryDir
+    if (!$after -or !$after.VersionInfo.ProductVersion.StartsWith('${currentVersion}')) { throw 'New installer did not install executable version ${currentVersion}.' }
     if ([IO.File]::ReadAllText($sentinel) -ne 'salary-and-schedule-must-stay') { throw 'Upgrade changed persisted application data.' }
-    Write-Host 'PASS: Windows NSIS 0.2.1 -> ${currentVersion}; same installation path, single uninstall entry, old executable replaced, application data retained.'
+    Write-Host 'PASS: Windows NSIS 0.2.1 (牛马上班) -> ${currentVersion} (${currentProductName}); single new uninstall entry, executable updated, application data retained.'
 } finally {
-    $entry = @(ProductEntries) | Select-Object -First 1
-    if ($entry -and $entry.UninstallString) {
-        $uninstaller = $entry.UninstallString.Trim('"')
-        if (Test-Path $uninstaller) { Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait | Out-Null }
+    foreach ($entry in @(AllProductEntries)) {
+        if ($entry -and $entry.UninstallString) {
+            $uninstaller = $entry.UninstallString.Trim('"')
+            if (Test-Path $uninstaller) { Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait | Out-Null }
+        }
     }
     if (Test-Path $sentinel) { Remove-Item $sentinel -Force }
     if ((Test-Path $data) -and !(Get-ChildItem $data -Force)) { Remove-Item $data -Force }

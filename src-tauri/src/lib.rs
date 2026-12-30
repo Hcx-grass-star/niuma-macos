@@ -60,7 +60,7 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             let pet = MenuItem::with_id(app, "pet", "显示桌面宠物", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "打开设置", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "退出牛马上班", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "退出薪迹", true, None::<&str>)?;
             let menu = MenuBuilder::new(app)
                 .item(&income)
                 .item(&icon_content)
@@ -86,12 +86,12 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
-            tray.set_tooltip(Some("牛马上班 · 点击查看当前收入"))?;
+            tray.set_tooltip(Some("薪迹 · 点击查看当前收入"))?;
             app.manage(TrayIncomeState { item: income, display_items: vec![icon_content, current_content, month_content] });
             #[cfg(target_os = "windows")]
             create_desktop_pet(app.handle())?;
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_title("牛马上班");
+                let _ = window.set_title("薪迹");
             }
             Ok(())
         })
@@ -106,14 +106,14 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("运行牛马上班失败");
+        .expect("运行薪迹失败");
 }
 
 /// Windows 专用透明置顶窗口；独立于收入主窗口，关闭时仍沿用隐藏到托盘行为。
 #[cfg(target_os = "windows")]
 fn create_desktop_pet(app: &AppHandle) -> tauri::Result<()> {
     let window = tauri::WebviewWindowBuilder::new(app, "pet", tauri::WebviewUrl::App("pet.html".into()))
-        .title("牛马上班 · 桌面宠物")
+        .title("薪迹 · 桌面宠物")
         .inner_size(264.0, 284.0)
         .resizable(false)
         .maximizable(false)
@@ -373,9 +373,9 @@ fn update_tray_income(
         state.display_items[index].set_checked(content == *option).map_err(|error| error.to_string())?;
     }
     let (menu_text, tooltip) = if enabled {
-        (format!("{label}：{text}"), format!("牛马上班 · {label} {text}"))
+        (format!("{label}：{text}"), format!("薪迹 · {label} {text}"))
     } else {
-        ("当前收入：未显示".into(), "牛马上班 · 点击查看当前收入".into())
+        ("当前收入：未显示".into(), "薪迹 · 点击查看当前收入".into())
     };
     state.item.set_text(menu_text).map_err(|error| error.to_string())?;
     let tray = app.tray_by_id("main").ok_or("托盘图标尚未就绪")?;
@@ -397,7 +397,7 @@ fn update_tray_display(
     for (index, option) in ["icon", "current", "month"].iter().enumerate() {
         state.display_items[index].set_checked(content == *option).map_err(|error| error.to_string())?;
     }
-    let tooltip = if full_text.is_empty() { "牛马上班 · 点击查看".to_string() } else { full_text };
+    let tooltip = if full_text.is_empty() { "薪迹 · 点击查看".to_string() } else { full_text };
     state.item.set_text(&tooltip).map_err(|error| error.to_string())?;
     let tray = app.tray_by_id("main").ok_or("托盘图标尚未就绪")?;
     #[cfg(target_os = "macos")]

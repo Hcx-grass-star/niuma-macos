@@ -164,7 +164,7 @@ function returnFromAway(reason) {
 }
 
 /** 使用系统通知能力提示用户查看战报；通知内容不含金额和愿望名称。 */
-function notifyReport() { try { if ('Notification' in window && Notification.permission === 'granted') new Notification('欢迎回来，辛苦了', { body: '离开期间，收入又向前走了一点。打开牛马上班查看战报。' }); else if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission(); } catch {} }
+function notifyReport() { try { if ('Notification' in window && Notification.permission === 'granted') new Notification('欢迎回来，辛苦了', { body: '离开期间，收入又向前走了一点。打开薪迹查看战报。' }); else if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission(); } catch {} }
 
 /** 进入或离开页面时记录一次离开会话，覆盖窗口隐藏和浏览器标签页切换。 */
 function markAway(reason, away) { if (away) { if (!cheerState.awayReasons.size) cheerState.awayAt = new Date(); cheerState.awayReasons.add(reason); } else returnFromAway(reason); syncWoodfish({ phase: 'working' }); }

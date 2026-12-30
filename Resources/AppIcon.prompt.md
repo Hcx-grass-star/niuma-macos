@@ -1,4 +1,15 @@
-# 牛马上班应用图标
+# 薪迹（PayPulse）应用图标
+
+2026-12-30：当前图标采用用户确认的「霓光琉璃金芽」方案（Concept B）：午夜宝蓝→皇家紫晶渐变底，珊瑚粉与电光青双色半透明琉璃进度弧，搭配 24K 暖金 `¥` 硬币与翠薄荷双叶嫩芽。原始生成图归档于 `Artwork/AppIcon-jewel-glass-source.jpg`。
+
+导出使用 Swift CoreGraphics 裁剪内层暗底方格（去除白底预览的浅米色外框与投影），按 macOS 标准超椭圆圆角方格（约 80.5% 画布占比，四周 100px 透明边距）合成真实透明通道、原生 Dock 投影与顶部柔和玻璃内高光：
+- 主图标：`Resources/AppIcon.png`（1024×1024 RGBA）与 `Resources/AppIcon.icns`（由 `iconutil` 打包全部标准及 Retina 尺寸）。
+- 面板图标：`Sources/NiumaCore/Resources/AppIcon.png`（128×128 RGBA）。
+- Tauri / Windows 图标：`src-tauri/icons/icon.png`（1024×1024 RGBA）与 `src-tauri/icons/icon.ico`（包含 16/24/32/48/64/128/256 七档 32-bit RGBA PNG）。
+
+菜单栏模板图标保持现有路径 `Artwork/MenuBarCow.svg` 与 `Sources/NiumaCore/Resources/MenuBarCow.png`（72×72 纯黑透明 PNG，沿用程序 18 pt 模板着色显示），已重绘为与主图标呼应的「双叶嫩芽 + 双侧进度圆弧 + 中心星孔金币」单色剪影。木鱼仍使用 `Artwork/Woodfish.svg`。
+
+## 旧版「奶油小牛」记录
 
 2026-11-12：当前图标采用用户确认的「奶油小牛」手绘矢量稿：短圆脸、小牛角、可可色斑纹、浅焦糖鼻口和米色底。源文件为 `Artwork/AppIcon.svg`，确认稿与组合预览保存在 `../docs/design/round-cow/`。`AppIcon.png`（1024×1024）与 `AppIcon.icns` 均由该源稿导出；面板使用 `../Sources/NiumaCore/Resources/AppIcon.png`（128×128）。菜单栏源稿为 `Artwork/MenuBarCow.svg`，导出透明黑色 PNG（72×72），沿用程序中的 18 点模板显示。木鱼仍使用 `Artwork/Woodfish.svg`。
 

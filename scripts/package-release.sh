@@ -12,7 +12,7 @@
 set -euo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-app_name="牛马上班"
+app_name="薪迹"
 info_plist="$project_root/Resources/Info.plist"
 version="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$info_plist")"
 app_dir="$project_root/build/${app_name}.app"

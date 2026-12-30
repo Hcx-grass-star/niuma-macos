@@ -60,6 +60,10 @@ enum CountdownIntegrationTests {
         let makeupEnd = calendar.date(from: DateComponents(year: 2026, month: 1, day: 4, hour: 18))!
         let holiday = try engine.evaluate([loaded.events[1]], work: work, at: holidayNow)
         try expectEqual(holiday[0].targetAt, makeupEnd)
+        let springHolidayNow2027 = calendar.date(from: DateComponents(year: 2027, month: 2, day: 5, hour: 10))!
+        let springMakeupEnd2027 = calendar.date(from: DateComponents(year: 2027, month: 2, day: 14, hour: 18))!
+        let springHoliday2027 = try engine.evaluate([loaded.events[1]], work: work, at: springHolidayNow2027)
+        try expectEqual(springHoliday2027[0].targetAt, springMakeupEnd2027)
         var dst = Calendar(identifier: .gregorian)
         dst.timeZone = TimeZone(identifier: "America/New_York")!
         work.startMinute = 30; work.endMinute = 90; work.weekdays = Set(1...7)

@@ -91,7 +91,7 @@ try:
     shutil.copy2(project / 'Sources/NiumaCore/UpdateService.swift', package / 'Sources/NiumaCore/UpdateService.swift')
     shutil.copy2(project / 'Sources/NiumaInstallation/BundleReplacement.swift', package / 'Sources/NiumaInstallation/BundleReplacement.swift')
     source = (project / 'Sources/NiumaInstallation/ManagedInstallation.swift').read_text(encoding='utf-8')
-    source = source.replace('"com.hcxgrassstar.niuma"', json.dumps(identifier)).replace('"牛马上班.app"', json.dumps(app_name))
+    source = source.replace('"com.hcxgrassstar.niuma"', json.dumps(identifier)).replace('"薪迹.app"', json.dumps(app_name))
     source = source.replace('"/Applications"', json.dumps(str(apps))).replace('"/Applications/"', json.dumps(str(apps) + '/'))
     source = source.replace('FileManager.default.homeDirectoryForCurrentUser', 'URL(fileURLWithPath: ' + json.dumps(str(workspace)) + ')')
     source = source.replace('manager.homeDirectoryForCurrentUser', 'URL(fileURLWithPath: ' + json.dumps(str(workspace)) + ')')

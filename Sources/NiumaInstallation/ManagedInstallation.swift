@@ -9,7 +9,7 @@ public enum ManagedInstallation {
     /// 两种 macOS 实现共用的正式应用身份。
     public static let identifier = "com.hcxgrassstar.niuma"
     /// 单一应用入口；用户目录仅在系统应用目录没有旧包且不可写时使用。
-    public static let applicationName = "牛马上班.app"
+    public static let applicationName = "薪迹.app"
 
     /// 开发运行及安装失败后的单次恢复不执行自动迁移。
     public static func shouldInstall(_ source: URL) -> Bool {

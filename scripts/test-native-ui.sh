@@ -13,7 +13,7 @@ mkdir -p "$app_dir/MacOS" "$app_dir/Resources"
 python3 - "$app_dir/Info.plist" <<'PY'
 import plistlib, sys
 with open(sys.argv[1], 'wb') as output:
-    plistlib.dump({'CFBundleIdentifier': 'com.hcxgrassstar.niuma.ui-check', 'CFBundleExecutable': 'MemoryProbe', 'CFBundleName': '牛马上班（测试版）', 'CFBundleDisplayName': '牛马上班（测试版）', 'NiumaBuildChannel': 'test', 'CFBundleShortVersionString': '0.3.1', 'LSUIElement': True}, output)
+    plistlib.dump({'CFBundleIdentifier': 'com.hcxgrassstar.niuma.ui-check', 'CFBundleExecutable': 'MemoryProbe', 'CFBundleName': '薪迹（测试版）', 'CFBundleDisplayName': '薪迹（测试版）', 'NiumaBuildChannel': 'test', 'CFBundleShortVersionString': '0.3.1', 'LSUIElement': True}, output)
 PY
 sources=()
 for source in Sources/Niuma/*.swift; do

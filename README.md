@@ -1,4 +1,4 @@
-# 牛马上班（macOS）
+# 薪迹（PayPulse）
 
 以当前班次、本月和本年预估收入提供上班鼓励的轻量菜单栏工具，适配 Apple Silicon 与 Intel 机型，最低 macOS 13。
 
@@ -46,20 +46,20 @@ Windows 桌面宠物：启动后在主屏工作区右下角展示小牛浮窗，
 bash scripts/build-app.sh
 
 # 打开应用；首次使用需要填写自己的工资，程序不会生成示例工资。
-open build/牛马上班.app
+open build/薪迹.app
 
 # 运行真实文件保存、重载和收入计算的集成验证。
 swift run --disable-automatic-resolution NiumaIntegrationTests
 ```
 
-可运行的开发包位于 `build/牛马上班.app`。构建产物不纳入 Git。当前采用本机临时签名，尚未进行 Developer ID 签名或公证，不作为公开分发包。
+可运行的开发包位于 `build/薪迹.app`。构建产物不纳入 Git。当前采用本机临时签名，尚未进行 Developer ID 签名或公证，不作为公开分发包。
 
 ## 打包分享
 
 开发与发布须遵守 [项目开发规范](AGENTS.md) 和 [发布与更新](docs/发布与更新.md)：正式发布默认建立对应的 `release/<版本号>` 分支，或先合并到 `main`，完成远端源码归档后才能报告发布完成。
 
 ```bash
-# 生成 dist/牛马上班-<版本>-macOS-universal.zip，内含 .app 与「安装说明.txt」。
+# 生成 dist/薪迹-<版本>-macOS-universal.zip，内含 .app 与「安装说明.txt」。
 bash scripts/package-release.sh
 ```
 

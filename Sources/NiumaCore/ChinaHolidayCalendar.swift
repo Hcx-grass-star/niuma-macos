@@ -11,7 +11,7 @@ public struct ChinaHolidayDay: Codable, Sendable {
 /// 从应用内置 JSON 读取的中国大陆年度节假日安排。
 public enum ChinaHolidayCalendar {
     /// 当前资源中有完整官方安排的年份。
-    public static let supportedYears: Set<Int> = [2026]
+    public static var supportedYears: Set<Int> { Set(years.keys.compactMap(Int.init)) }
 
     private struct Year: Decodable {
         /// 官方通知标题及编号。

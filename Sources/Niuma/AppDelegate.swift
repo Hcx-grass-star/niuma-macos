@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         let settingsItem = NSMenuItem(title: "设置…", action: #selector(openSettingsFromMenu), keyEquivalent: "")
         settingsItem.target = self
         menu.addItem(settingsItem)
-        menu.addItem(NSMenuItem(title: "退出牛马上班", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "退出薪迹", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
         if let button = statusItem?.button, let event = NSApp.currentEvent {
             NSMenu.popUpContextMenu(menu, with: event, for: button)
         }
@@ -301,12 +301,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
                 button.title = title
                 lastStatusTitle = title
             }
-            let toolTip = countdownError ?? (fullText.isEmpty ? "牛马上班 · 点击查看" : fullText)
+            let toolTip = countdownError ?? (fullText.isEmpty ? "薪迹 · 点击查看" : fullText)
             if lastStatusToolTip != toolTip {
                 button.toolTip = toolTip
                 lastStatusToolTip = toolTip
             }
-            let accessibilityLabel = fullText.isEmpty ? "牛马上班" : fullText
+            let accessibilityLabel = fullText.isEmpty ? "薪迹" : fullText
             if lastStatusAccessibilityLabel != accessibilityLabel {
                 button.setAccessibilityLabel(accessibilityLabel)
                 lastStatusAccessibilityLabel = accessibilityLabel
@@ -370,7 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
                 if cheer.notificationsEnabled {
                     let content = UNMutableNotificationContent()
                     content.title = "欢迎回来，辛苦了"
-                    content.body = "离开期间，收入又向前走了一点。打开牛马上班查看战报。"
+                    content.body = "离开期间，收入又向前走了一点。打开薪迹查看战报。"
                     let request = UNNotificationRequest(identifier: "niuma.break." + UUID().uuidString, content: content, trigger: nil)
                     UNUserNotificationCenter.current().add(request)
                 }
@@ -573,7 +573,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         update.target = self
         commands.addItem(update)
         commands.addItem(.separator())
-        commands.addItem(NSMenuItem(title: "退出牛马上班", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        commands.addItem(NSMenuItem(title: "退出薪迹", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         let countdownItem = NSMenuItem(title: "倒计时与菜单栏…", action: #selector(openCountdownsFromMenu), keyEquivalent: "d")
         countdownItem.target = self
         commands.addItem(countdownItem)

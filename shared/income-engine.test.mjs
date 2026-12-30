@@ -41,7 +41,7 @@ function testAnnualBoundaries() {
   assert.equal(evaluateIncome(null).yearToDateAmount, null);
 }
 
-/** 验证 2026 官方安排覆盖放假日、补班日和月薪自动折算，并验证 2027 缺失回退。 */
+/** 验证 2026、2027 官方安排覆盖放假日、补班日和月薪自动折算，并验证 2028 缺失回退。 */
 function testChinaHolidaySchedule() {
   const enabled = settings({ chinaHolidayEnabled: true });
   assert.equal(scheduleInfo(new Date(2026, 0, 1), enabled).kind, 'holiday');
@@ -51,9 +51,30 @@ function testChinaHolidaySchedule() {
   assert.equal(evaluateIncome(enabled, new Date(2026, 0, 4, 14)).amount, 500);
   assert.equal(evaluateIncome(enabled, new Date(2026, 1, 16, 14)).phase, 'off');
   assert.equal(evaluateIncome(enabled, new Date(2026, 0, 5, 14)).amount, 500);
-  assert.equal(holidayDataStatus(2027, true).available, false);
-  assert.equal(scheduleInfo(new Date(2027, 0, 1), enabled).kind, 'missing');
-  assert.equal(evaluateIncome(enabled, new Date(2027, 0, 1, 14)).phase, 'working');
+  assert.equal(holidayDataStatus(2027, true).available, true);
+  assert.equal(scheduleInfo(new Date(2027, 0, 1), enabled).kind, 'holiday');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 0, 1, 14)).phase, 'off');
+  assert.equal(scheduleInfo(new Date(2027, 0, 31), enabled).kind, 'makeup');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 0, 31, 14)).phase, 'working');
+  assert.equal(scheduleInfo(new Date(2027, 1, 5), enabled).kind, 'holiday');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 1, 5, 14)).phase, 'off');
+  assert.equal(scheduleInfo(new Date(2027, 1, 13), enabled).kind, 'holiday');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 1, 13, 14)).phase, 'off');
+  assert.equal(scheduleInfo(new Date(2027, 1, 14), enabled).kind, 'makeup');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 1, 14, 14)).phase, 'working');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 1, 14, 14)).amount, 700);
+  assert.equal(evaluateIncome(enabled, new Date(2027, 3, 5, 14)).phase, 'off');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 4, 5, 14)).phase, 'off');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 4, 8, 14)).phase, 'working');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 5, 9, 14)).phase, 'off');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 8, 15, 14)).phase, 'off');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 8, 26, 14)).phase, 'working');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 9, 1, 14)).phase, 'off');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 9, 7, 14)).phase, 'off');
+  assert.equal(evaluateIncome(enabled, new Date(2027, 9, 9, 14)).phase, 'working');
+  assert.equal(holidayDataStatus(2028, true).available, false);
+  assert.equal(scheduleInfo(new Date(2028, 0, 3), enabled).kind, 'missing');
+  assert.equal(evaluateIncome(enabled, new Date(2028, 0, 3, 14)).phase, 'working');
   assert.equal(evaluateIncome({ ...enabled, chinaHolidayEnabled: false }, new Date(2026, 0, 1, 14)).phase, 'working');
 }
 

@@ -24,9 +24,9 @@ struct BuildChannelIntegrationTests {
             try expectEqual(channel, entry.1)
             try expectEqual(channel.allowsLoginItemRegistration, entry.1 == .production)
         }
-        try expectEqual(AppBuildChannel.production.displayName, "牛马上班")
-        try expectEqual(AppBuildChannel.development.displayName, "牛马上班（开发版）")
-        try expectEqual(AppBuildChannel.test.displayName, "牛马上班（测试版）")
+        try expectEqual(AppBuildChannel.production.displayName, "薪迹")
+        try expectEqual(AppBuildChannel.development.displayName, "薪迹（开发版）")
+        try expectEqual(AppBuildChannel.test.displayName, "薪迹（测试版）")
         try expectEqual(AppBuildChannel.production.bundleIdentifier, "com.hcxgrassstar.niuma")
         try expectTrue(AppBuildChannel.production.bundleIdentifier != AppBuildChannel.development.bundleIdentifier)
         try expectTrue(AppBuildChannel.test.bundleIdentifier != AppBuildChannel.development.bundleIdentifier)
