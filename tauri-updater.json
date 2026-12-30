@@ -1,19 +1,19 @@
 {
-  "version": "0.5.0",
-  "notes": "macOS 原生版（构建 16）\n- 点击收入页底部「编辑首页」，拖动手柄或使用上下箭头调整收入、倒计时、每日鼓励、愿望、战报和木鱼的顺序。可单独隐藏组件，点击「完成」保存，也可恢复默认布局。隐藏组件不会删除数据。\n- 倒计时改为浅绿圆角卡片，新增 6 枚场景图标，突出剩余时间并显示目标日期。点击卡片即可管理倒计时。\n- 愿望页的编辑、删除按钮有了更大的点击区域和独立配色，删除仍需再次确认。\n\nWindows 同步版本号，功能不变。本次界面更新仅适用于 macOS 原生版。\n\n下载：Mac 请选择 universal.zip（Apple Silicon 和 Intel 通用，临时签名，未经 Apple 公证）。Windows x64 可选择 setup.exe 或 MSI。已在 Windows 托管机验证 NSIS 从 0.2.1 升级至 0.5.0。\n源码归档：release/0.5.0。",
-  "pub_date": "2026-12-29T03:59:54Z",
+  "version": "0.5.1",
+  "notes": "macOS 原生版（构建 17）\n- 抽象统一的原生 `NiumaUI` 组件库（浅灰绿与暖纸色主题令牌、动态深浅色卡片、圆角输入框、下拉选择器、拨动开关、标签芯片与语义按钮）。\n- 「工资与作息」设置页焕新为分组卡片布局，顶部新增实时收入预览卡，底部固定保存/取消操作栏，每周上班日改为等宽标签芯片，复选框统一为拨动开关。\n- 「倒计时与菜单栏」设置页及主面板的战报、愿望、木鱼与首页编辑页面全面统一使用组件库控件。\n\nWindows 同步版本号，功能不变。本次界面更新仅适用于 macOS 原生版。\n\n下载：Mac 请选择 universal.zip（Apple Silicon 和 Intel 通用，临时签名，未经 Apple 公证）。Windows x64 可选择 setup.exe 或 MSI。\n源码归档：release/0.5.1（提交 1c4b8de）。",
+  "pub_date": "2026-12-30T03:00:18Z",
   "platforms": {
     "windows-x86_64-nsis": {
-      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.0/niuma-0.5.0-windows-x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUFCTHloS3hQaERueGU4U3N0Y1pNTWZaSHFIUnFqT0lxRitlVzE0VDJaZUlBVHRtMjJPWk1xOW9wYXRnTnlYU1U2OUZnNnErZG1Sc2VSOXNPcnBtdFFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTE2NzMzCWZpbGU6bml1bWEtMC41LjAtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC41LjAKbjR1MlFWampUeU9KYVhvTUZrb1hCYzFqdDNWcmNneDhham9lR09nQ1JUS00wMWtVVDkxS2c4RVo3ejR0eFU5Y0dLM0tMVG9tR0twT01KQWFkQngzQWc9PQo="
+      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.1/niuma-0.5.1-windows-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUVIcFZHMzJuRS9UMmQ0bjd0NXRWdUI2WUFNWUlRU0V1UlgzSWZDQ3dDN0hsOHNoTEVnUjUyelJqNUxVdnlIZGNSZ0o2SjNPZUFPQ0E2Nm9xRWwzUEFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTk5NjAyCWZpbGU6bml1bWEtMC41LjEtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC41LjEKd1hYQjQyQVBqbzFNVUNHWVhKeThZcEwxUjBrd29kYW5UWUh3Wjc3a1NkZjNSMnZ2Q0tFR3hFQTlTWVJmbzk3bFZ3OFR3U3YvOVRwYnVocC9KeUxxQlE9PQo="
     },
     "windows-x86_64": {
-      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.0/niuma-0.5.0-windows-x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUFCTHloS3hQaERueGU4U3N0Y1pNTWZaSHFIUnFqT0lxRitlVzE0VDJaZUlBVHRtMjJPWk1xOW9wYXRnTnlYU1U2OUZnNnErZG1Sc2VSOXNPcnBtdFFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTE2NzMzCWZpbGU6bml1bWEtMC41LjAtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC41LjAKbjR1MlFWampUeU9KYVhvTUZrb1hCYzFqdDNWcmNneDhham9lR09nQ1JUS00wMWtVVDkxS2c4RVo3ejR0eFU5Y0dLM0tMVG9tR0twT01KQWFkQngzQWc9PQo="
+      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.1/niuma-0.5.1-windows-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUVIcFZHMzJuRS9UMmQ0bjd0NXRWdUI2WUFNWUlRU0V1UlgzSWZDQ3dDN0hsOHNoTEVnUjUyelJqNUxVdnlIZGNSZ0o2SjNPZUFPQ0E2Nm9xRWwzUEFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTk5NjAyCWZpbGU6bml1bWEtMC41LjEtd2luZG93cy14NjQtc2V0dXAuZXhlCXZlcnNpb246MC41LjEKd1hYQjQyQVBqbzFNVUNHWVhKeThZcEwxUjBrd29kYW5UWUh3Wjc3a1NkZjNSMnZ2Q0tFR3hFQTlTWVJmbzk3bFZ3OFR3U3YvOVRwYnVocC9KeUxxQlE9PQo="
     },
     "windows-x86_64-msi": {
-      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.0/niuma-0.5.0-windows-x64.msi",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUk1YmxKaWQyMDVRUlFGWFBFUnhucVBLK2lmNWwyWVFwbGEyRjNIaC95QytLZHdtVnovQUM0UDhVTEhET3lyMjBrMVNmUk9WcDNGRHNKR0xUUGJyNXc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTE2NzMzCWZpbGU6bml1bWEtMC41LjAtd2luZG93cy14NjQubXNpCXZlcnNpb246MC41LjAKRnBUMVQ3R0NiMmdnN0FLRkZaSm9DYmFTNGg0UzZNb2IrbjMxVDk0TXVNbzd6MUpuYnUyQXFieG9YSUU2ejIvS2wxeEJqcDd5SDhOSkJjWnJESWU2QUE9PQo="
+      "url": "https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.5.1/niuma-0.5.1-windows-x64.msi",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVScXN2Qm9wZG9oSUVCa3JQQ1hMT0FRL0hWWVZlZ3hCZzBObEpmanFYb1pycWRacGJhcXhGQW9pbUdhMmYwYnhxUUcvdm5YblNEZnJ1dkV3KzdWd3ZqT2hjMVA0S3diemc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTk5NjAyCWZpbGU6bml1bWEtMC41LjEtd2luZG93cy14NjQubXNpCXZlcnNpb246MC41LjEKODQ5ZTJJRmNHZWNBZm4rUHNrb0tzNE5ZenNzS3FWUURZV0Jsb0lSTmR2aHVOV1BMUjdTQUIxM29OaUd1TTI5c3VrMUJIS3ZNWk1KQW1WS0xEMm9mQ1E9PQo="
     }
   }
 }
