@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>薪迹</title><link>https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.6.0</link><item><title>0.6.0</title><description sparkle:format="plain-text"><![CDATA[品牌焕新与视觉升级（macOS 原生构建 18 / Windows x64 0.6.0）
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>薪迹</title><link>https://github.com/Hcx-grass-star/niuma-macos/releases/tag/v0.6.1</link><item><title>0.6.1</title><description sparkle:format="plain-text"><![CDATA[倒计时时间选择合二为一与节假日文案优化（macOS 原生构建 19 / Windows x64 0.6.1）
 
-- 品牌更名：应用显示名称由「牛马上班」正式升级为「薪迹（PayPulse）」，macOS 安装包名为「薪迹.app」。底层标识 com.hcxgrassstar.niuma、本地配置目录与更新源地址保持不变，原有工资、排班与倒计时数据无缝保留。
-- 全新主图标：采用「霓光琉璃金芽」方案（午夜宝蓝→皇家紫晶渐变底、珊瑚粉与电光青双色琉璃进度弧、24K 暖金 ¥ 硬币与翠薄荷双叶嫩芽），同步更新 macOS（.icns/.png）与 Windows（.ico/.png）。
-- 全新菜单栏小图标：重绘与主图标呼应的单色模板剪影（双叶嫩芽 + 双侧进度圆弧 + 星孔金币），适配深浅色菜单栏。
-- 2027 年节假日与调休：内置国务院办公厅 2027 年部分节假日安排（国办发明电〔2026〕10号），覆盖元旦、春节、清明、劳动节、端午、中秋、国庆及调休补班，并将支持年份改为动态读取（2026、2027；2028 及之后缺失时自动回退每周排班）。
-- 延续 0.5.1 全部功能：统一 NiumaUI 组件库、焕新设置页、自定义首页卡片与自选愿望图标。
+- 倒计时统一目标选择组件（macOS）：将「指定时间 / 下一次下班」规则选择与日期时间选择合并为单一控件与弹出面板，内置年月下拉、周一至周日日历网格、时分下拉与「今天」快捷按钮，解决系统日期输入框编辑年份时的选中跳动问题。
+- 节假日覆盖范围说明优化（macOS & Windows）：统一展示当前已内置的全部官方节假日年份（2026、2027），缺失年份明确提示回退至每周排班。
+- 延续 0.6.0 全部功能：薪迹（PayPulse）品牌与图标、2027 年官方节假日与调休、统一 NiumaUI 组件库、自定义首页卡片与 Windows 端升级修复。
 
-下载：Mac 请选择 niuma-0.6.0-macOS-universal.zip（Apple Silicon 和 Intel 通用，临时签名，未经 Apple 公证）。Windows x64 可选择 setup.exe 或 MSI。
-源码归档：release/0.6.0（提交 7ebc246）。]]></description><pubDate>Wed, 30 Dec 2026 06:48:13 GMT</pubDate><sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.6.0/niuma-0.6.0-macOS-universal.zip" sparkle:version="18" sparkle:shortVersionString="0.6.0" length="8529277" type="application/octet-stream" sparkle:edSignature="VeZnSUddZMMeyl73rk9vUxgbt5iLxbwWHeqzXXkTYWb4bRMlN4vz5sjjGmRyoh46pE/uFjeNFEgC9kC7yHmfDA=="/></item></channel></rss>
+下载：Mac 请选择 niuma-0.6.1-macOS-universal.zip（Apple Silicon 和 Intel 通用，临时签名，未经 Apple 公证）。Windows x64 可选择 setup.exe 或 MSI。
+源码归档：release/0.6.1（提交 f98a39b）。
+]]></description><pubDate>Wed, 30 Dec 2026 07:24:20 GMT</pubDate><sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion><enclosure url="https://github.com/Hcx-grass-star/niuma-macos/releases/download/v0.6.1/niuma-0.6.1-macOS-universal.zip" sparkle:version="19" sparkle:shortVersionString="0.6.1" length="8604238" type="application/octet-stream" sparkle:edSignature="bUp0WuriMc0D3NypEIrl0hx9LbTWRPwJf3XLjAaISp949PJWfIIEI20NBRy0bpxakrXpxwV2hO1jxxPXtj5WCQ=="/></item></channel></rss>
