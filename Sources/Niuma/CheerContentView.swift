@@ -45,11 +45,11 @@ final class CheerContentView: NSStackView {
     /// 从已保存愿望直接换图标时，选完或关闭返回来源页；表单模式为 nil。
     private var iconReturnPage: Int?
     /// 名称输入框，隐藏金额时不创建编辑界面。
-    private let nameInput = NSTextField()
+    private let nameInput = NiumaTextField(placeholder: "例如：一副降噪耳机")
     /// 目标金额使用原始文本严格解析。
-    private let targetInput = NSTextField()
+    private let targetInput = NiumaTextField(placeholder: "目标金额", monospaced: true)
     /// 已有预算输入与真实账户无关。
-    private let seedInput = NSTextField()
+    private let seedInput = NiumaTextField(placeholder: "已有金额", monospaced: true)
     /// 行内错误不关闭面板，保留恢复入口。
     private let message = NSTextField(wrappingLabelWithString: "")
     /// 自动敲击的唯一句柄，切页或关闭时销毁。
@@ -176,8 +176,8 @@ final class CheerContentView: NSStackView {
             add(note("通知权限被拒绝或专注模式开启时，仍可在此查看最近战报。"))
         case 2:
             let heading = text("努力有了具体的样子。", size: 17, bold: true)
-            let plus = action("＋", selector: #selector(newWish))
-            plus.widthAnchor.constraint(equalToConstant: 28).isActive = true
+            let plus = action("＋", style: .tinted, selector: #selector(newWish))
+            plus.widthAnchor.constraint(equalToConstant: 32).isActive = true
             let header = NSStackView(views: [heading, plus]); header.spacing = 6
             heading.setContentHuggingPriority(.defaultLow, for: .horizontal)
             add(header)
@@ -250,7 +250,7 @@ final class CheerContentView: NSStackView {
         }
         nameInput.setAccessibilityIdentifier("wishNameInput"); targetInput.setAccessibilityIdentifier("wishTargetInput"); seedInput.setAccessibilityIdentifier("wishSeedInput")
         add(note("新建从保存时开始累计；编辑保留原来的累计起点。"))
-        add(row([action("保存愿望", selector: #selector(saveWish)), action("取消", selector: #selector(cancelEdit))]))
+        add(row([action("保存愿望", style: .primary, selector: #selector(saveWish)), action("取消", selector: #selector(cancelEdit))]))
         message.stringValue = ""; add(message); onResize?()
     }
 
@@ -290,9 +290,9 @@ final class CheerContentView: NSStackView {
             }
             let line = row(buttons); grid.addArrangedSubview(line); line.widthAnchor.constraint(equalTo: grid.widthAnchor).isActive = true
         }
-        let none = action("无图标", selector: #selector(chooseIcon(_:)))
+        let none = NiumaButton("无图标", symbol: draftIcon == "none" ? "checkmark" : nil, style: draftIcon == "none" ? .tinted : .secondary, size: .compact, target: self, action: #selector(chooseIcon(_:)))
         none.identifier = NSUserInterfaceItemIdentifier("none")
-        if draftIcon == "none" { none.state = .on; none.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: "已选中") }
+        if draftIcon == "none" { none.state = .on }
         add(none); message.stringValue = ""; add(message); onResize?()
     }
 
@@ -337,7 +337,7 @@ final class CheerContentView: NSStackView {
         editing = true; editingID = id; clearBody()
         add(text("删除这个愿望？", size: 17, bold: true))
         add(note("仅移除这个预估目标，工资和其他愿望不受影响。"))
-        add(row([action("确认删除", selector: #selector(confirmDelete)), action("取消", selector: #selector(cancelEdit))]))
+        add(row([action("确认删除", style: .destructive, selector: #selector(confirmDelete)), action("取消", selector: #selector(cancelEdit))]))
         add(message); onResize?()
     }
     /// 确认后只移除所选愿望，保存失败保留恢复入口。
@@ -407,14 +407,13 @@ final class CheerContentView: NSStackView {
     private func add(_ child: NSView) {
         addArrangedSubview(child); child.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
     }
-    /// 原生按钮自带键盘和辅助功能支持。
-    private func action(_ title: String, selector: Selector) -> NSButton {
-        let button = NSButton(title: title, target: self, action: selector); button.bezelStyle = .rounded; button.controlSize = .small; return button
+    /// 复用统一组件库按钮，自带键盘和辅助功能支持。
+    private func action(_ title: String, style: NiumaButton.Style = .secondary, selector: Selector) -> NiumaButton {
+        NiumaButton(title, style: style, size: .compact, target: self, action: selector)
     }
-    /// 开关跟随真实持久化状态，文字不带工资。
-    private func toggle(_ title: String, checked: Bool, selector: Selector) -> NSButton {
-        let button = NSButton(checkboxWithTitle: title, target: self, action: selector); button.state = checked ? .on : .off
-        button.font = .systemFont(ofSize: 11); return button
+    /// 开关复用统一组件库整行拨动开关，文字不带工资。
+    private func toggle(_ title: String, checked: Bool, selector: Selector) -> NiumaSwitch {
+        NiumaSwitch(title: title, checked: checked, target: self, action: selector)
     }
     /// 水平操作组均匀排布，不增加额外容器背景。
     private func row(_ children: [NSView]) -> NSStackView {
@@ -436,12 +435,12 @@ private final class CheerProgressView: NSView {
     }
     /// 进度条只由原生布局创建。
     @available(*, unavailable) required init?(coder: NSCoder) { nil }
-    /// 使用系统动态颜色绘制静态数值标记，进度变化无需后台动画。
+    /// 使用组件库主题色绘制静态数值标记，进度变化无需后台动画。
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.quaternaryLabelColor.setFill()
+        NiumaTheme.line.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 2.5, yRadius: 2.5).fill()
         guard doubleValue > 0 else { return }
-        NSColor.systemGreen.setFill()
+        NiumaTheme.green.setFill()
         let fill = NSRect(x: 0, y: 0, width: bounds.width * min(100, max(0, doubleValue)) / 100, height: bounds.height)
         NSBezierPath(roundedRect: fill, xRadius: 2.5, yRadius: 2.5).fill()
     }

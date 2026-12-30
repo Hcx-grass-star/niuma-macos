@@ -1,34 +1,6 @@
 import AppKit
 import NiumaCore
 
-/// 使用语义颜色绘制轻量圆角卡片，随系统外观更新而无需背景动画。
-@MainActor
-private final class IncomePanelSurface: NSView {
-    /// 收入沿用低饱和强调色，倒计时与首页快捷卡片共用浅绿底。
-    let accented: Bool
-
-    /// 创建普通原生容器，不添加图像缓存或额外刷新任务。
-    init(accented: Bool) {
-        self.accented = accented
-        super.init(frame: .zero)
-    }
-
-    /// 卡片仅由代码创建。
-    @available(*, unavailable) required init?(coder: NSCoder) { nil }
-
-    /// 仅收入卡片保留描边，倒计时不再绘制白色系统面板。
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 12, yRadius: 12)
-        (accented ? NSColor.systemGreen.withAlphaComponent(0.065) : PrototypeColors.soft).setFill()
-        path.fill()
-        guard accented else { return }
-        NSColor.separatorColor.withAlphaComponent(0.35).setStroke()
-        path.lineWidth = 0.5
-        path.stroke()
-    }
-}
-
 /// 每条倒计时是一整行可操作的原生按钮，读屏和悬停仍提供完整标题与时间。
 @MainActor
 private final class CountdownRow: NSButton {
@@ -170,7 +142,7 @@ final class IncomeViewController: NSViewController {
     /// 编辑中临时替换首页，关闭面板时随控制器释放。
     private var layoutEditor: HomeLayoutEditor?
     /// 列表分隔线按实际可见行数显示。
-    private var countdownSeparators: [NSBox] = []
+    private var countdownSeparators: [NiumaDivider] = []
     /// 打开独立倒计时管理窗口。
     var onCountdowns: (() -> Void)?
     /// 打开工资和作息设置。
@@ -429,25 +401,14 @@ final class IncomeViewController: NSViewController {
         return stack
     }
 
-    /// 卡片仅负责边距与背景，不引入单独刷新机制。
+    /// 卡片统一复用组件库的圆角表面容器。
     private func card(_ contents: NSView, accented: Bool, inset: CGFloat) -> NSView {
-        let surface = IncomePanelSurface(accented: accented)
-        contents.translatesAutoresizingMaskIntoConstraints = false
-        surface.addSubview(contents)
-        NSLayoutConstraint.activate([
-            contents.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: inset),
-            contents.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -inset),
-            contents.topAnchor.constraint(equalTo: surface.topAnchor, constant: inset),
-            contents.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -inset)
-        ])
-        return surface
+        NiumaCard(style: accented ? .panelAccent : .soft, inset: inset, content: contents)
     }
 
-    /// 低对比分隔线表达分组，避免重复边框抢占金额注意力。
-    private func separator() -> NSBox {
-        let box = NSBox()
-        box.boxType = .separator
-        return box
+    /// 低对比语义细线表达分组，避免重复边框抢占金额注意力。
+    private func separator() -> NiumaDivider {
+        NiumaDivider()
     }
 
     /// 可操作按钮保持标准 target/action 和键盘焦点，图标只提供辅助识别。

@@ -1,58 +1,17 @@
 import AppKit
 import NiumaCore
 
-/// 面板内的轻量操作按钮，保留原生键盘、焦点和辅助功能行为。
+/// 面板内的轻量操作按钮，直接委托统一组件库按钮实现。
 @MainActor
-final class HomeActionButton: NSButton {
-    /// 危险操作用独立的暖色提示，文字和图形同时区分操作。
-    private let destructive: Bool
-    /// 实际点击区域与圆角底色对齐。
-    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsetsZero }
-    /// 同行按钮等高，不使用系统默认胶囊边距。
-    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 30) }
-
+final class HomeActionButton: NiumaButton {
     /// 图标只辅助识别，标题仍供键盘与读屏使用。
     init(_ text: String, symbol: String, destructive: Bool = false, target: AnyObject, action: Selector) {
-        self.destructive = destructive
-        super.init(frame: .zero)
-        title = text; self.target = target; self.action = action; isBordered = false
-        image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
-        imagePosition = .imageLeading; imageHugsTitle = true
-        font = .systemFont(ofSize: 12, weight: .medium)
-        contentTintColor = destructive ? NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                ? NSColor(srgbRed: 1, green: 0.68, blue: 0.63, alpha: 1)
-                : NSColor(srgbRed: 0.66, green: 0.24, blue: 0.20, alpha: 1)
-        } : PrototypeColors.green
-    }
-    /// 所有操作都必须在创建时绑定。
-    @available(*, unavailable) required init?(coder: NSCoder) { nil }
-
-    /// 浅绿和浅珊瑚色随系统外观切换，按下时加深反馈。
-    override func draw(_ dirtyRect: NSRect) {
-        let tint = destructive ? NSColor.systemRed : PrototypeColors.green
-        let base = destructive ? PrototypeColors.paper : PrototypeColors.soft
-        (base.blended(withFraction: isHighlighted ? 0.22 : 0.09, of: tint) ?? base).setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 9, yRadius: 9).fill()
-        super.draw(dirtyRect)
+        super.init(text, symbol: symbol, style: destructive ? .destructive : .tinted, size: .compact, target: target, action: action)
     }
 }
 
-/// 使用原生双态按钮处理按键与点击，轨道沿用首页主题色。
-@MainActor
-final class HomeVisibilitySwitch: NSButton {
-    /// 键盘聚焦和点击范围覆盖完整开关。
-    override var intrinsicContentSize: NSSize { NSSize(width: 42, height: 28) }
-    /// 通过圆点位置和轨道颜色共同区分显示状态。
-    override func draw(_ dirtyRect: NSRect) {
-        let track = NSRect(x: bounds.midX - 18, y: bounds.midY - 10, width: 36, height: 20)
-        (state == .on ? PrototypeColors.green : PrototypeColors.muted.withAlphaComponent(0.45)).setFill()
-        NSBezierPath(roundedRect: track, xRadius: 10, yRadius: 10).fill()
-        PrototypeColors.paper.setFill()
-        NSBezierPath(ovalIn: NSRect(x: state == .on ? track.maxX - 18 : track.minX + 2, y: track.minY + 2, width: 16, height: 16)).fill()
-    }
-}
+/// 首页可见性开关直接复用统一组件库的拨动开关。
+typealias HomeVisibilitySwitch = NiumaSwitch
 
 /// 固定六个槽位，只更换行内容，拖动时不移除正在接收鼠标事件的控件。
 @MainActor

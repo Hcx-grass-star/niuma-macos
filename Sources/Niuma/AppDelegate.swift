@@ -446,7 +446,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
         refresh()
         if income != nil { incomePanel.close() }
         if countdownWindow?.window?.isVisible != true {
-            countdownWindow = CountdownWindowController(preferences: countdowns, legacyIncome: settings?.menuBarIncome == true, onSave: { [weak self] next in try self?.saveCountdowns(next) })
+            countdownWindow = CountdownWindowController(
+                preferences: countdowns,
+                legacyIncome: settings?.menuBarIncome == true,
+                appearance: settings?.panelAppearance.mode.nativeAppearance,
+                onSave: { [weak self] next in try self?.saveCountdowns(next) }
+            )
             countdownWindow?.onClose = { [weak self] in self?.countdownWindow = nil; self?.reclaimClosedViews() }
         }
         countdownWindow?.showWindow(nil)

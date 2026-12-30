@@ -57,26 +57,5 @@ private final class PrototypeTabButton: NSButton {
     }
 }
 
-/// 原型的深浅色语义值；动态解析后也支持用户保留的面板主题。
-@MainActor
-enum PrototypeColors {
-    /// 导航轨道对应原型soft色。
-    static let soft = color(light: 0xf2f6ef, dark: 0x293b30)
-    /// 选中页背景对应原型paper色。
-    static let paper = color(light: 0xffffff, dark: 0x23322a)
-    /// 主文字对应原型ink色。
-    static let ink = color(light: 0x263c32, dark: 0xe1e9df)
-    /// 未选中文字对应原型muted色。
-    static let muted = color(light: 0x708078, dark: 0xacb9ae)
-    /// 愿望进度和文字入口对应原型green色，避免系统强调色改变视觉。
-    static let green = color(light: 0x3e6951, dark: 0x9dbb94)
-    /// 愿望进度轨道对应原型line色。
-    static let line = color(light: 0xe3e9e1, dark: 0x3b4c3e)
-    /// 将原型RGB转换为动态系统颜色，避免全局强制浅色。
-    private static func color(light: UInt32, dark: UInt32) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let rgb = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: CGFloat(rgb >> 16 & 255)/255, green: CGFloat(rgb >> 8 & 255)/255, blue: CGFloat(rgb & 255)/255, alpha: 1)
-        }
-    }
-}
+/// 兼容既有原型语义令牌命名，统一指向组件库主题色。
+typealias PrototypeColors = NiumaTheme
